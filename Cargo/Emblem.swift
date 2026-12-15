@@ -6,11 +6,13 @@ enum Emblem: String, CaseIterable {
     case cargo = "Cargo"
     case connection = "Connection"
     case mac = "Mac Device"
+    case note = "Nota"
     var url: URL {
         switch self {
         case .cargo: return resource("cargo-liquid-glass-v3-mask", "png")
         case .connection: return resource("connection-v4-mask", "png")
         case .mac: return resource("mac-device-v4-mask", "png")
+        case .note: return resource("nota-mask", "png")
         }
     }
 }

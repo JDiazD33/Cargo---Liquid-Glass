@@ -9,7 +9,7 @@ xcuserdata/
 Cargo.app/
 Ejemplos/
 
-# Los renders locales se pueden regenerar. Xcode necesita las tres máscaras.
+# Los renders locales se pueden regenerar. Xcode necesita las máscaras.
 /liquid_glass_render.png
 /logos-liquid-glass/*.mp4
 /logos-liquid-glass/*.png

@@ -20,6 +20,7 @@
 		A239B68D3C5C83BC6B8C0C78 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8931BC013A7D6C978A517395 /* main.swift */; };
 		ABF01ADF81F1E53C11162774 /* CargoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47F1E4D41636E633748734EF /* CargoTests.swift */; };
 		BBDE8144047D68C61527ACD2 /* mac-device-v4-mask.png in Resources */ = {isa = PBXBuildFile; fileRef = D02E4971CC34FB441E94855D /* mac-device-v4-mask.png */; };
+		CE7A9AB3F1A0813FB8638BC0 /* nota-mask.png in Resources */ = {isa = PBXBuildFile; fileRef = 52747B07AEFEC44597743618 /* nota-mask.png */; };
 		D31EAFE78B93A6F8D30FEB97 /* cargo-liquid-glass-v3-mask.png in Resources */ = {isa = PBXBuildFile; fileRef = A75D01BFBDEA9FCF339D9062 /* cargo-liquid-glass-v3-mask.png */; };
 		EB043799B7DA357D2CC3BD20 /* Signal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38880D6A3784511D98A12E6F /* Signal.swift */; };
 		F3D54456DE1900C8C8FF8E5E /* Editor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47FD2E5F21C9E41FA71FE7BF /* Editor.swift */; };
@@ -45,6 +46,7 @@
 		47F1E4D41636E633748734EF /* CargoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CargoTests.swift; sourceTree = "<group>"; };
 		47FD2E5F21C9E41FA71FE7BF /* Editor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Editor.swift; sourceTree = "<group>"; };
 		52EEF0A20F49DC203E451F14 /* Emblem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Emblem.swift; sourceTree = "<group>"; };
+		52747B07AEFEC44597743618 /* nota-mask.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "nota-mask.png"; sourceTree = "<group>"; };
 		7DD379372F5D3F68A56A8EA6 /* connection-v4-mask.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "connection-v4-mask.png"; sourceTree = "<group>"; };
 		8931BC013A7D6C978A517395 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		98CAF662AEC22254012744FB /* Surface.metal */ = {isa = PBXFileReference; lastKnownFileType = text; path = Surface.metal; sourceTree = "<group>"; };
@@ -133,6 +135,7 @@
 				A75D01BFBDEA9FCF339D9062 /* cargo-liquid-glass-v3-mask.png */,
 				7DD379372F5D3F68A56A8EA6 /* connection-v4-mask.png */,
 				D02E4971CC34FB441E94855D /* mac-device-v4-mask.png */,
+				52747B07AEFEC44597743618 /* nota-mask.png */,
 			);
 			path = "logos-liquid-glass";
 			sourceTree = "<group>";
@@ -215,6 +218,7 @@
 				D31EAFE78B93A6F8D30FEB97 /* cargo-liquid-glass-v3-mask.png in Resources */,
 				1196A70E404727F99B803DC1 /* connection-v4-mask.png in Resources */,
 				BBDE8144047D68C61527ACD2 /* mac-device-v4-mask.png in Resources */,
+				CE7A9AB3F1A0813FB8638BC0 /* nota-mask.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
