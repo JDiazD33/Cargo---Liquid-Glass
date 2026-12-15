@@ -33,8 +33,11 @@ final class CargoTests: XCTestCase {
     func testSilenceAndBandSeparation() throws {
         let silent = try tone(0)
         XCTAssertTrue(silent.waves.allSatisfy { $0 == .zero })
+        XCTAssertEqual(silent.energy(at: silent.duration), 0)
         for (band, hz) in [60.0, 440, 1700, 7000].enumerated() {
             let signal = try tone(hz)
+            XCTAssertEqual(signal.energy(at: 0.1), 0)
+            XCTAssertGreaterThan(signal.energy(at: 0.7), 0.5)
             XCTAssertEqual(signal.waves.count, 120)
             XCTAssertTrue(signal.waves.prefix(20).allSatisfy { $0 == .zero })
             let levels = (0..<4).map { channel in
@@ -57,14 +60,18 @@ final class CargoTests: XCTestCase {
     func testSeekingAndIntensity() throws {
         let sound = try Sound(url: resource("Resonancia", "wav"))
         let gpu = try Renderer(sound: sound, emblem: EmblemField(url: Emblem.cargo.url))
-        func pixels(_ t: Double, _ strength: Float) throws -> Data {
-            let frame = try gpu.snapshot(at: t, size: 256, settings: Settings(intensity: strength))
-            return try XCTUnwrap(frame.dataProvider?.data) as Data
+        for finish in Finish.allCases {
+            func pixels(_ t: Double, _ strength: Float) throws -> Data {
+                let settings = Settings(finish: finish, intensity: strength)
+                let frame = try gpu.snapshot(at: t, size: 256, settings: settings)
+                return try XCTUnwrap(frame.dataProvider?.data) as Data
+            }
+            let a = try pixels(0.5, 1)
+            XCTAssertNotEqual(try pixels(1.2, 1), a)
+            XCTAssertEqual(try pixels(0.5, 1), a)
+            XCTAssertEqual(try pixels(0.5, 0), try pixels(1.2, 0))
+            XCTAssertEqual(try pixels(0, 1), try pixels(0.5, 0))
         }
-        let a = try pixels(0.5, 1)
-        XCTAssertNotEqual(try pixels(1.2, 1), a)
-        XCTAssertEqual(try pixels(0.5, 1), a)
-        XCTAssertEqual(try pixels(0.5, 0), try pixels(1.2, 0))
     }
 
     func testColorAndPNGExport() throws {
@@ -84,6 +91,9 @@ final class CargoTests: XCTestCase {
         XCTAssertNotEqual(blue, red)
         XCTAssertNotEqual(blue, green)
         XCTAssertNotEqual(red, green)
+        let prism = try png(Settings(finish: .prism))
+        XCTAssertNotEqual(prism, blue)
+        XCTAssertNotEqual(prism, try png(Settings(finish: .prism, palette: .cherry)))
     }
 
     func testExportWithSound() async throws {
