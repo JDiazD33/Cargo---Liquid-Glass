@@ -1,0 +1,493 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		06B79E9F8A323F200862F931 /* Export.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F8253FD43A43D9D00A07C10 /* Export.swift */; };
+		0B9BF873B81FEA4EDB924372 /* Preview.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAABC89789E59F066C00B81 /* Preview.swift */; };
+		1196A70E404727F99B803DC1 /* connection-v4-mask.png in Resources */ = {isa = PBXBuildFile; fileRef = 7DD379372F5D3F68A56A8EA6 /* connection-v4-mask.png */; };
+		16C59414F9DB2BFECAB5FA44 /* Resonancia.wav in Resources */ = {isa = PBXBuildFile; fileRef = AFF36D0EB4EFD7BBC97E9627 /* Resonancia.wav */; };
+		330C11E4BBD53493AAF008FF /* liquid_glass_video.m in Sources */ = {isa = PBXBuildFile; fileRef = B2C6EE8A3D1CDCA383F2839B /* liquid_glass_video.m */; };
+		38E557061AC0DAAEFF9FAF08 /* Emblem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52EEF0A20F49DC203E451F14 /* Emblem.swift */; };
+		40BDB0D8E3FF00FAB4F06573 /* CLI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4A481F3C11EAA6AE423F7EA /* CLI.swift */; };
+		5301B04F4D02CBD54262E9C0 /* Cargo.icns in Resources */ = {isa = PBXBuildFile; fileRef = ED8BFFAC5F650D871A7BAB16 /* Cargo.icns */; };
+		79580D8A7F7852F4010EA50A /* Renderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A430D736ACCEE726FE30FBF0 /* Renderer.swift */; };
+		7BAD240E87353F0C92F709FE /* Surface.metal in Resources */ = {isa = PBXBuildFile; fileRef = 98CAF662AEC22254012744FB /* Surface.metal */; };
+		A239B68D3C5C83BC6B8C0C78 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8931BC013A7D6C978A517395 /* main.swift */; };
+		ABF01ADF81F1E53C11162774 /* CargoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47F1E4D41636E633748734EF /* CargoTests.swift */; };
+		BBDE8144047D68C61527ACD2 /* mac-device-v4-mask.png in Resources */ = {isa = PBXBuildFile; fileRef = D02E4971CC34FB441E94855D /* mac-device-v4-mask.png */; };
+		D31EAFE78B93A6F8D30FEB97 /* cargo-liquid-glass-v3-mask.png in Resources */ = {isa = PBXBuildFile; fileRef = A75D01BFBDEA9FCF339D9062 /* cargo-liquid-glass-v3-mask.png */; };
+		EB043799B7DA357D2CC3BD20 /* Signal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38880D6A3784511D98A12E6F /* Signal.swift */; };
+		F3D54456DE1900C8C8FF8E5E /* Editor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47FD2E5F21C9E41FA71FE7BF /* Editor.swift */; };
+		F7DE85C7C8278FDA4F3FE2EA /* Studio.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0B56D5A371A8104F912609 /* Studio.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		CD5A2799596B8A10AC3A8D00 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0C584FE505539A18F9668625 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 029B941BF8FE4421C6AF25F1;
+			remoteInfo = Cargo;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		15B5CF515AD17548BD4E3107 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		1F8253FD43A43D9D00A07C10 /* Export.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Export.swift; sourceTree = "<group>"; };
+		2A36E1BD430BFD4393D4C1D3 /* Writer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Writer.h; sourceTree = "<group>"; };
+		2C605677009B3561E3CDE006 /* CargoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CargoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		38880D6A3784511D98A12E6F /* Signal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Signal.swift; sourceTree = "<group>"; };
+		47F1E4D41636E633748734EF /* CargoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CargoTests.swift; sourceTree = "<group>"; };
+		47FD2E5F21C9E41FA71FE7BF /* Editor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Editor.swift; sourceTree = "<group>"; };
+		52EEF0A20F49DC203E451F14 /* Emblem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Emblem.swift; sourceTree = "<group>"; };
+		7DD379372F5D3F68A56A8EA6 /* connection-v4-mask.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "connection-v4-mask.png"; sourceTree = "<group>"; };
+		8931BC013A7D6C978A517395 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		98CAF662AEC22254012744FB /* Surface.metal */ = {isa = PBXFileReference; lastKnownFileType = text; path = Surface.metal; sourceTree = "<group>"; };
+		A430D736ACCEE726FE30FBF0 /* Renderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Renderer.swift; sourceTree = "<group>"; };
+		A4A481F3C11EAA6AE423F7EA /* CLI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CLI.swift; sourceTree = "<group>"; };
+		A75D01BFBDEA9FCF339D9062 /* cargo-liquid-glass-v3-mask.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "cargo-liquid-glass-v3-mask.png"; sourceTree = "<group>"; };
+		AAAABC89789E59F066C00B81 /* Preview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Preview.swift; sourceTree = "<group>"; };
+		AFF36D0EB4EFD7BBC97E9627 /* Resonancia.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = Resonancia.wav; sourceTree = "<group>"; };
+		B2C6EE8A3D1CDCA383F2839B /* liquid_glass_video.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = liquid_glass_video.m; sourceTree = "<group>"; };
+		D02E4971CC34FB441E94855D /* mac-device-v4-mask.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "mac-device-v4-mask.png"; sourceTree = "<group>"; };
+		D6A0D36ABA1EB54D580D2659 /* Cargo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cargo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		ED8BFFAC5F650D871A7BAB16 /* Cargo.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = Cargo.icns; sourceTree = "<group>"; };
+		FA0B56D5A371A8104F912609 /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Studio.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		00DE4F097C6CC41931074340 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4605071033401C96F4A772D0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		32F0BCB79D9DDFF6F06F7F40 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D6A0D36ABA1EB54D580D2659 /* Cargo.app */,
+				2C605677009B3561E3CDE006 /* CargoTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		8F2CDBE37C5DA4B762510329 = {
+			isa = PBXGroup;
+			children = (
+				C21E2E507937066D91436909 /* Cargo */,
+				B2C6EE8A3D1CDCA383F2839B /* liquid_glass_video.m */,
+				F2880A416E0D4122A4753576 /* logos-liquid-glass */,
+				9448DAD5FCF0BCAF15F34296 /* CargoTests */,
+				32F0BCB79D9DDFF6F06F7F40 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		9448DAD5FCF0BCAF15F34296 /* CargoTests */ = {
+			isa = PBXGroup;
+			children = (
+				47F1E4D41636E633748734EF /* CargoTests.swift */,
+			);
+			path = CargoTests;
+			sourceTree = "<group>";
+		};
+		C21E2E507937066D91436909 /* Cargo */ = {
+			isa = PBXGroup;
+			children = (
+				8931BC013A7D6C978A517395 /* main.swift */,
+				47FD2E5F21C9E41FA71FE7BF /* Editor.swift */,
+				FA0B56D5A371A8104F912609 /* Studio.swift */,
+				AAAABC89789E59F066C00B81 /* Preview.swift */,
+				38880D6A3784511D98A12E6F /* Signal.swift */,
+				52EEF0A20F49DC203E451F14 /* Emblem.swift */,
+				A430D736ACCEE726FE30FBF0 /* Renderer.swift */,
+				1F8253FD43A43D9D00A07C10 /* Export.swift */,
+				A4A481F3C11EAA6AE423F7EA /* CLI.swift */,
+				2A36E1BD430BFD4393D4C1D3 /* Writer.h */,
+				98CAF662AEC22254012744FB /* Surface.metal */,
+				AFF36D0EB4EFD7BBC97E9627 /* Resonancia.wav */,
+				ED8BFFAC5F650D871A7BAB16 /* Cargo.icns */,
+				15B5CF515AD17548BD4E3107 /* Info.plist */,
+			);
+			path = Cargo;
+			sourceTree = "<group>";
+		};
+		F2880A416E0D4122A4753576 /* logos-liquid-glass */ = {
+			isa = PBXGroup;
+			children = (
+				A75D01BFBDEA9FCF339D9062 /* cargo-liquid-glass-v3-mask.png */,
+				7DD379372F5D3F68A56A8EA6 /* connection-v4-mask.png */,
+				D02E4971CC34FB441E94855D /* mac-device-v4-mask.png */,
+			);
+			path = "logos-liquid-glass";
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		029B941BF8FE4421C6AF25F1 /* Cargo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AE8853CDB20B965F79780FA5 /* Build configuration list for PBXNativeTarget "Cargo" */;
+			buildPhases = (
+				69CC8BD4D862BA590D7E44EA /* Sources */,
+				4605071033401C96F4A772D0 /* Frameworks */,
+				2C1EB6AD6EC2154274E2F57B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Cargo;
+			productName = Cargo;
+			productReference = D6A0D36ABA1EB54D580D2659 /* Cargo.app */;
+			productType = "com.apple.product-type.application";
+		};
+		0CC01BF4EA814130BB705945 /* CargoTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A0714A2F066924DD27F4AA42 /* Build configuration list for PBXNativeTarget "CargoTests" */;
+			buildPhases = (
+				16BA90F68E7BEEEA7A312D2E /* Sources */,
+				00DE4F097C6CC41931074340 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B4C8BDBC274176BB778B6B13 /* PBXTargetDependency */,
+			);
+			name = CargoTests;
+			productName = CargoTests;
+			productReference = 2C605677009B3561E3CDE006 /* CargoTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		0C584FE505539A18F9668625 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 2730;
+			};
+			buildConfigurationList = E451AE28921E80C8825479E5 /* Build configuration list for PBXProject "Cargo" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = es;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				es,
+				en,
+				Base,
+			);
+			mainGroup = 8F2CDBE37C5DA4B762510329;
+			productRefGroup = 32F0BCB79D9DDFF6F06F7F40 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				029B941BF8FE4421C6AF25F1 /* Cargo */,
+				0CC01BF4EA814130BB705945 /* CargoTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		2C1EB6AD6EC2154274E2F57B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7BAD240E87353F0C92F709FE /* Surface.metal in Resources */,
+				16C59414F9DB2BFECAB5FA44 /* Resonancia.wav in Resources */,
+				5301B04F4D02CBD54262E9C0 /* Cargo.icns in Resources */,
+				D31EAFE78B93A6F8D30FEB97 /* cargo-liquid-glass-v3-mask.png in Resources */,
+				1196A70E404727F99B803DC1 /* connection-v4-mask.png in Resources */,
+				BBDE8144047D68C61527ACD2 /* mac-device-v4-mask.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		16BA90F68E7BEEEA7A312D2E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				ABF01ADF81F1E53C11162774 /* CargoTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		69CC8BD4D862BA590D7E44EA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A239B68D3C5C83BC6B8C0C78 /* main.swift in Sources */,
+				F3D54456DE1900C8C8FF8E5E /* Editor.swift in Sources */,
+				F7DE85C7C8278FDA4F3FE2EA /* Studio.swift in Sources */,
+				0B9BF873B81FEA4EDB924372 /* Preview.swift in Sources */,
+				EB043799B7DA357D2CC3BD20 /* Signal.swift in Sources */,
+				38E557061AC0DAAEFF9FAF08 /* Emblem.swift in Sources */,
+				79580D8A7F7852F4010EA50A /* Renderer.swift in Sources */,
+				06B79E9F8A323F200862F931 /* Export.swift in Sources */,
+				40BDB0D8E3FF00FAB4F06573 /* CLI.swift in Sources */,
+				330C11E4BBD53493AAF008FF /* liquid_glass_video.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B4C8BDBC274176BB778B6B13 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 029B941BF8FE4421C6AF25F1 /* Cargo */;
+			targetProxy = CD5A2799596B8A10AC3A8D00 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		469B32C9FDB832AAD45D43C1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"CARGO_APP=1",
+				);
+				INFOPLIST_FILE = Cargo/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_CFLAGS = (
+					"$(inherited)",
+					"-Wno-deprecated-declarations",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					AVFoundation,
+					"-framework",
+					AudioToolbox,
+					"-framework",
+					CoreMedia,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.cargo.studio;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = Cargo/Writer.h;
+			};
+			name = Debug;
+		};
+		4A7CAA8FDC752624237F30EB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEAD_CODE_STRIPPING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.cargo.studio.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Cargo.app/Contents/MacOS/Cargo";
+			};
+			name = Debug;
+		};
+		604278F7095880509737EB60 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		CAA66B14A488FDD34078CF5B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"CARGO_APP=1",
+				);
+				INFOPLIST_FILE = Cargo/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_CFLAGS = (
+					"$(inherited)",
+					"-Wno-deprecated-declarations",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					AVFoundation,
+					"-framework",
+					AudioToolbox,
+					"-framework",
+					CoreMedia,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.cargo.studio;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = Cargo/Writer.h;
+			};
+			name = Release;
+		};
+		F12296195AD7F2BF36183D1C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F192F8BC10C7D12CDF6913EA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEAD_CODE_STRIPPING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = local.cargo.studio.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Cargo.app/Contents/MacOS/Cargo";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A0714A2F066924DD27F4AA42 /* Build configuration list for PBXNativeTarget "CargoTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4A7CAA8FDC752624237F30EB /* Debug */,
+				F192F8BC10C7D12CDF6913EA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AE8853CDB20B965F79780FA5 /* Build configuration list for PBXNativeTarget "Cargo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				469B32C9FDB832AAD45D43C1 /* Debug */,
+				CAA66B14A488FDD34078CF5B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E451AE28921E80C8825479E5 /* Build configuration list for PBXProject "Cargo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F12296195AD7F2BF36183D1C /* Debug */,
+				604278F7095880509737EB60 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 0C584FE505539A18F9668625 /* Project object */;
+}
