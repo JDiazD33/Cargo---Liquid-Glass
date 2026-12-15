@@ -1,0 +1,110 @@
+import AVFoundation
+import XCTest
+
+@testable import Cargo
+
+final class CargoTests: XCTestCase {
+    private func output(_ ext: String) -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString).appendingPathExtension(ext)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        return url
+    }
+
+    private func tone(_ hz: Double) throws -> Sound {
+        let url = output("wav")
+        let rate = 44100.0
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2))
+        let pcm = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 44100))
+        pcm.frameLength = pcm.frameCapacity
+        let channels = try XCTUnwrap(pcm.floatChannelData)
+        for i in 0..<Int(pcm.frameLength) {
+            let value = i < 8820 ? Float(0) : Float(0.45 * sin(Double(i) * 2 * Double.pi * hz / rate))
+            channels[0][i] = value
+            channels[1][i] = -value
+        }
+        do {
+            let file = try AVAudioFile(forWriting: url, settings: format.settings)
+            try file.write(from: pcm)
+        }
+        return try Sound(url: url)
+    }
+
+    func testSilenceAndBandSeparation() throws {
+        let silent = try tone(0)
+        XCTAssertTrue(silent.waves.allSatisfy { $0 == .zero })
+        for (band, hz) in [60.0, 440, 1700, 7000].enumerated() {
+            let signal = try tone(hz)
+            XCTAssertEqual(signal.waves.count, 120)
+            XCTAssertTrue(signal.waves.prefix(20).allSatisfy { $0 == .zero })
+            let levels = (0..<4).map { channel in
+                signal.waves.suffix(60).map { abs($0[channel]) }.max() ?? 0
+            }
+            XCTAssertEqual(levels.firstIndex(of: levels.max()!), band)
+            XCTAssertGreaterThan(levels[band], 0.5)
+        }
+    }
+
+    func testEmblems() throws {
+        for logo in Emblem.allCases {
+            let field = try EmblemField(url: logo.url).distances
+            XCTAssertLessThan(field.min()!, 0)
+            XCTAssertGreaterThan(field[0], 0)
+        }
+        XCTAssertThrowsError(try EmblemField(url: resource("Resonancia", "wav")))
+    }
+
+    func testSeekingAndIntensity() throws {
+        let sound = try Sound(url: resource("Resonancia", "wav"))
+        let gpu = try Renderer(sound: sound, emblem: EmblemField(url: Emblem.cargo.url))
+        func pixels(_ t: Double, _ strength: Float) throws -> Data {
+            let frame = try gpu.snapshot(at: t, size: 256, settings: Settings(intensity: strength))
+            return try XCTUnwrap(frame.dataProvider?.data) as Data
+        }
+        let a = try pixels(0.5, 1)
+        XCTAssertNotEqual(try pixels(1.2, 1), a)
+        XCTAssertEqual(try pixels(0.5, 1), a)
+        XCTAssertEqual(try pixels(0.5, 0), try pixels(1.2, 0))
+    }
+
+    func testColorAndPNGExport() throws {
+        let sound = try Sound(url: resource("Resonancia", "wav"))
+        let field = try EmblemField(url: Emblem.cargo.url)
+        let url = output("png")
+        func png(_ settings: Settings) throws -> Data {
+            let job = Export(sound: sound, emblem: field, settings: settings, size: 128, fps: 60)
+            try job.save(to: url, at: 0.75)
+            let data = try Data(contentsOf: url)
+            XCTAssertEqual(Array(data.prefix(8)), [137, 80, 78, 71, 13, 10, 26, 10])
+            return data
+        }
+        let blue = try png(Settings())
+        let red = try png(Settings(palette: .cherry))
+        let green = try png(Settings(customLight: [0.03, 1, 0.28, 1]))
+        XCTAssertNotEqual(blue, red)
+        XCTAssertNotEqual(blue, green)
+        XCTAssertNotEqual(red, green)
+    }
+
+    func testExportWithSound() async throws {
+        let sound = try Sound(url: resource("Resonancia", "wav"))
+        let field = try EmblemField(url: Emblem.cargo.url)
+        let job = Export(sound: sound, emblem: field, settings: Settings(), size: 256, fps: 30)
+        for ext in ["mp4", "mov"] {
+            let url = output(ext)
+            try job.save(to: url, at: 0, duration: 0.5)
+            let asset = AVURLAsset(url: url)
+            let video = try await asset.loadTracks(withMediaType: .video)
+            let audio = try await asset.loadTracks(withMediaType: .audio)
+            let duration = try await asset.load(.duration)
+            XCTAssertEqual(video.count, 1)
+            XCTAssertEqual(audio.count, 1)
+            XCTAssertEqual(duration.seconds, 0.5, accuracy: 0.034)
+            let track = try XCTUnwrap(video.first)
+            let rate = try await track.load(.nominalFrameRate)
+            let size = try await track.load(.naturalSize)
+            XCTAssertEqual(rate, 30, accuracy: 0.5)
+            XCTAssertEqual(size, CGSize(width: 256, height: 256))
+        }
+    }
+}
