@@ -1,0 +1,16 @@
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.cargo-build.*/
+Cargo.app/
+Ejemplos/
+
+# Los renders locales se pueden regenerar. Xcode necesita las tres máscaras.
+/liquid_glass_render.png
+/logos-liquid-glass/*.mp4
+/logos-liquid-glass/*.png
+!/logos-liquid-glass/*-mask.png
