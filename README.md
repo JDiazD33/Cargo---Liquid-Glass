@@ -19,15 +19,24 @@ open Cargo.app
 
 ## Abrir la app
 
-Abre **Cargo.app** con doble clic. La compilación local incluye el icono, los tres logos y la pista **Resonancia**. Puedes mover la aplicación a Aplicaciones. Requiere macOS 14 o posterior y una GPU compatible con Metal. La aplicación funciona sin Python, FFmpeg ni Xcode.
+Abre **Cargo.app** con doble clic. La compilación local incluye el icono, los cuatro logos y la pista **Resonancia**. Puedes mover la aplicación a Aplicaciones. Requiere macOS 14 o posterior y una GPU compatible con Metal. La aplicación funciona sin Python, FFmpeg ni Xcode.
 
 1. Pulsa la barra espaciadora para escuchar la demo. Arrastra el cursor sobre la onda de audio para ver un instante concreto.
 2. Usa **Audio → Cambiar** para abrir tu pista. También puedes arrastrar a la ventana un archivo de audio o una imagen. Prueba WAV, MP3 o M4A sin protección.
-3. En **Logo**, selecciona Cargo, Connection o Mac Device. El botón **+** abre tu imagen. Un PNG con fondo transparente da la silueta más precisa. En imágenes opacas se estima el fondo a partir de los bordes.
+3. En **Logo**, selecciona Cargo, Connection, Mac Device o Nota. El botón **+** abre tu imagen. Un PNG con fondo transparente da la silueta más precisa. En imágenes opacas se estima el fondo a partir de los bordes.
 4. En **Luz**, elige una paleta o usa el selector de color. En **Ondas**, cambia la intensidad, la velocidad de propagación y la amortiguación. Con intensidad cero puedes inspeccionar el vidrio en reposo.
 5. Elige tamaño y fps en la barra superior. **Exportar** guarda la pista completa con el logo en MP4 H.264 o MOV ProRes 422. La opción PNG guarda el instante seleccionado.
 
 Los controles se aplican a toda la pieza. Los ajustes de la sesión se pierden al cerrar la ventana. La salida es cuadrada.
+
+### Probar Prisma
+
+En **Logo**, cambia **Vidrio** por **Prisma** y pulsa la barra espaciadora. La luz blanca del logo se estira hacia dos esquinas del cristal y se separa en colores. La energía de las cuatro bandas controla la extensión de los destellos. La paleta modifica los reflejos del borde. Prueba **Cargo** con intensidad del 100 % y **Nota** al 58 %.
+
+| Cargo · 100 % | Nota · 58 % |
+| :---: | :---: |
+| <img src="docs/Cargo-Prisma.png" alt="La C de Cargo se estira hacia los reflejos del cristal" width="320"> | <img src="docs/Nota-Prisma.png" alt="Una nota musical blanca con destellos de color en dos esquinas" width="320"> |
+| [Ver Cargo con audio](docs/Cargo-Prisma.mp4) | [Ver Nota con audio](docs/Nota-Prisma.mp4) |
 
 ## Generar ejemplos
 
@@ -36,6 +45,8 @@ La pista **Resonancia** dura seis segundos. Después de compilar la app, puedes 
 ```bash
 mkdir -p Ejemplos
 ./Cargo.app/Contents/MacOS/Cargo render Ejemplos/Cargo.mp4 --size 1080 --fps 60
+./Cargo.app/Contents/MacOS/Cargo render Ejemplos/Cargo-Prisma.mp4 --finish Prisma --size 1440 --fps 60
+./Cargo.app/Contents/MacOS/Cargo render Ejemplos/Nota-Prisma.mp4 --finish Prisma --logo logos-liquid-glass/nota-mask.png --intensity 0.58 --size 1440 --fps 60
 ./Cargo.app/Contents/MacOS/Cargo render Ejemplos/Connection.mp4 --palette Ámbar --logo logos-liquid-glass/connection-v4-mask.png --size 960 --intensity 0.78
 ./Cargo.app/Contents/MacOS/Cargo render Ejemplos/Mac-Device.mp4 --palette Iris --logo logos-liquid-glass/mac-device-v4-mask.png --size 960 --intensity 0.64
 ```
