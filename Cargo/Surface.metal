@@ -4,7 +4,7 @@ using namespace metal;
 // Swift passes five aligned vectors. Clock units are analysis samples, not movie frames.
 struct Scene {
     float4 clock;   // time, last sample, ticks per second, intensity
-    float4 lens;    // propagation speed, logo scale, attenuation, unused
+    float4 lens;    // propagation speed, logo scale, attenuation, sound energy
     float4 deep;
     float4 tint;
     float4 light;
@@ -129,4 +129,94 @@ kernel void illuminate(texture2d<float,access::read> height [[texture(0)]],
     color = saturate(color*(2.51f*color+.03f)/(color*(2.43f*color+.59f)+.14f));
     color = pow(color,float3(1.0f/2.2f));
     frame.write(float4(color,1),pos);
+}
+
+// The light source is the logo below the liquid. At the meniscus each
+// wavelength sees a slightly different part of that source.
+inline float lensRadius(float2 p) {
+    float2 a = abs(p);
+    float2 sixth = a*a*a*a*a*a;
+    return pow(sixth.x + sixth.y, 1.0f/6.0f);
+}
+
+inline float vibration(device const float4 *samples, constant Scene &s, float path) {
+    float4 band = signalAt(samples, s, path/s.lens.x);
+    return dot(band, float4(.82f,.46f,.26f,.35f)) * s.clock.w * exp(-s.lens.z*path);
+}
+
+kernel void prism(texture2d<float,access::sample> field [[texture(0)]],
+                  texture2d<float,access::write> frame [[texture(1)]],
+                  device const float4 *samples [[buffer(0)]], constant Scene &s [[buffer(1)]],
+                  uint2 pos [[thread_position_in_grid]]) {
+    float pixel = 2.0f/(frame.get_width()*.635f*s.lens.y);
+    float2 p = (float2(pos)+.5f-.5f*frame.get_width())*pixel;
+    float r = lensRadius(p);
+    if (r > 1.55f) {
+        frame.write(float4(0,0,0,1),pos);
+        return;
+    }
+    float2 axis = float2(p.x+p.y, p.x-p.y)*.7071f;
+    float energy = saturate(s.lens.w);
+    // Two off-centre wavefronts disturb the light path through the plate.
+    float beat = vibration(samples,s,0);
+    float wave = vibration(samples,s,.43f*length(p+float2(.28f,-.12f)));
+    float cross = vibration(samples,s,.34f*length(p-float2(.39f,-.22f)));
+    float rim = vibration(samples,s,.32f*abs(r-.61f) + .105f*sq(axis.x-.24f));
+    float2 q = p + .032f*float2(wave,cross) + .021f*beat*sin(4*p.yx+2*p);
+    float b = r + .038f*rim + .016f*beat*(p.y-p.x);
+    float across = axis.x + .074f*wave - .053f*cross;
+    float bend = smoothstep(.47f,.948f,b);
+    float width = .14f+.035f*energy+.26f*sq(bend);
+    float corner = gauss((across-.106f*axis.y+.157f*bend*bend*axis.y)/width);
+    float fold = smoothstep(.428f-.084f*energy,.94f,b)*(1-smoothstep(.91f,1.035f,b));
+    float pull = (.035f+.454f*energy+.024f*rim+.017f*beat)*corner*fold;
+    float2 ray = .965f*q-p*pull + (.121f*axis.y*pull);
+    float split = .001f-.073f*pull+.004f*abs(wave-cross);
+    float2 shift = .5f*p*split;
+    float2 uv = .5f+.5f*ray;
+    float3 d = float3(distanceAt(field,uv-shift),distanceAt(field,uv),distanceAt(field,uv+shift));
+    float blur = max(.0052f,pixel*.83f) + .065f*max(pull,0.f);
+    float3 source = 1-smoothstep(-blur,blur,d);
+    float3 tint = s.tint.rgb;
+    float3 ice = mix(float3(.93f,.94f,1),s.light.rgb,.29f);
+    float3 milk = float3(.87f,.885f,.899f)-.035f*sq(p.y)+.027f*wave+.021f*energy;
+    float3 color = ice*.038f*gauss(r/.87f) + (.021f*tint+.022f*ice)*gauss(d.g/.32f);
+    float3 halo = (.045f*ice+.047f*tint)*gauss(d.g/(.028f+.067f*pull));
+    color += (source*milk+halo)*(1-smoothstep(.794f,.946f,b));
+
+    // A strip of white light separates into spectral bands at grazing angles.
+    float t = across+.117f*axis.y+.077f*rim;
+    float hot = gauss(t/(.323f+.12f*energy))*smoothstep(.48f,.94f,abs(axis.y));
+    float z = b-.904f-.033f*t*axis.y-.011f*cross;
+    float w = .008f+.033f*hot+.012f*energy;
+    float amp = hot*(.28f+1.47f*energy+.19f*rim);
+    float3 u = (z+float3(-.021f,.006f,.026f))/w;
+    float3 flare = amp*exp(-u*u)*float3(1.16f,1.01f,1.14f);
+    color += flare+hot*tint*(.31f*gauss((z+.056f)/.033f)+.17f*gauss(z/.114f));
+
+    // The curved lip catches the rectangular studio lights in interrupted arcs.
+    float a = atan2(p.y,p.x);
+    float key = pow(abs(cos(2*a-.58f+.47f*rim)),8.0f);
+    float side = pow(abs(sin(3*a+.44f-.51f*cross)),10.0f);
+    float glint = .077f+.94f*key+.34f*side;
+    float line = max(.0033f,pixel*.64f);
+    float edge = gauss((b-.993f)/line) + .42f*gauss((b-1.014f)/(.74f*line))
+               + .54f*gauss((b-.942f-.017f*key)/line);
+    color += ice*glint*(edge+.23f*gauss((b-.995f)/.027f)+.085f*gauss((b-.95f)/.075f));
+    color += ice*side*(.28f*gauss((b-1.053f)/.012f)+.08f*gauss((b-1.05f)/.08f));
+    float arc = gauss((axis.y+.11f+.21f*rim)/.5f)*(.43f+.41f*p.x);
+    color += arc*(1.36f*tint*gauss((b-.887f)/.028f)+1.37f*ice*gauss((b-.921f)/.01f));
+    color += ice*(.11f+.27f*side)*gauss((b-.85f+.028f*key)/line);
+    color += (ice+.42f*tint)*(.088f*corner+.023f)*gauss((b-.925f)/.22f);
+
+    // Ripples spread from the lip. Each one reflects the light as its slope changes.
+    float bath = vibration(samples,s,.84f*abs(r-.9f)+.05f*sq(axis.x-.3f));
+    float echo = r+.053f*bath+.009f*rim-.042f*sq(p.y);
+    float rail = gauss((echo-1.138f)/.01f)+.4f*gauss((echo-1.166f)/.006f);
+    color += ice*gauss((p.y+.067f)/.57f)*(.47f*rail+.05f*gauss((echo-1.13f)/.058f));
+    color += (ice*.74f+tint*.52f)*sq(bath)*gauss((r-1.12f)/.24f)*(.09f+.58f*side+.28f*key);
+    // Fixed sensor grain prevents banding without adding motion during silence.
+    float noise = fract(52.982f*fract(dot(float2(pos),float2(.06711056f,.00583715f))))-.5f;
+    color += noise*.022f*smoothstep(0.f,.09f,color.g);
+    frame.write(float4(saturate(color)*(1-smoothstep(1.26f,1.55f,r)),1),pos);
 }

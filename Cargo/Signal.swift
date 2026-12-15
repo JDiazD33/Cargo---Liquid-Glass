@@ -17,7 +17,16 @@ struct Sound {
     let url: URL
     let duration: Double
     let waves: [SIMD4<Float>]
+    private let envelope: [Float]
     let peaks: [Float]
+
+    // The size of the flares follows sustained energy, independent of wave phase.
+    func energy(at time: Double) -> Float {
+        let tick = min(max(0, time * Double(Self.ticks)), Double(envelope.count - 1))
+        let i = Int(tick)
+        let next = envelope[min(i + 1, envelope.count - 1)]
+        return envelope[i] + Float(tick - Double(i)) * (next - envelope[i])
+    }
 
     var posterTime: Double {
         guard let peak = peaks.max(), peak > 0,
@@ -128,13 +137,13 @@ struct Sound {
         self.peaks = stride(from: 0, to: levels.count, by: strideSize).map { start in
             levels[start..<min(start + strideSize, levels.count)].max() ?? 0
         }
-        self.waves = Self.drive(bands, pitches, levels)
+        (waves, envelope) = Self.drive(bands, pitches, levels)
     }
 
     private static func drive(
         _ bands: [SIMD4<Float>], _ pitches: [SIMD4<Float>],
         _ peaks: [Float]
-    ) -> [SIMD4<Float>] {
+    ) -> (waves: [SIMD4<Float>], envelope: [Float]) {
         // A common reference preserves the relative dynamics between bands.
         let sorted = bands.map { $0.max() }.sorted()
         let reference = max(0.002, sorted[Int(0.94 * Double(sorted.count))], 0.24 * sorted.last!)
@@ -145,6 +154,8 @@ struct Sound {
         let bases = SIMD4<Float>(4.1, 6.6, 9.2, 12.0)
         let centers = hz
         var result = [SIMD4<Float>]()
+        var levels = [Float]()
+        var level: Float = 0
         var previous = SIMD4<Float>.zero
         var impact: Float = 0
         for i in bands.indices {
@@ -165,9 +176,13 @@ struct Sound {
                 output[b] = envelope[b] * Float(sin(phase[b]))
             }
             impact = min(1, 0.86 * impact + flux)
+            // Give the meniscus time to rise even on very short transients.
+            let magnitude = min(1, sqrt((envelope * envelope).sum()))
+            level += 0.19 * (magnitude - level)
+            levels.append(level)
             output.w += 0.75 * impact
             result.append(output)
         }
-        return result
+        return (result, levels)
     }
 }

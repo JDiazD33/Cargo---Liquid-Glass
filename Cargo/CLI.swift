@@ -5,6 +5,7 @@ enum CLI {
         Cargo render salida.mp4|mov|png [opciones]
           --audio pista.wav     Por defecto, Resonancia
           --logo logo.png       Por defecto, Cargo
+          --finish nombre       Vidrio (por defecto) o Prisma
           --palette nombre      Cobalto, Cereza, Ámbar, Iris, Jade, Plata
           --size 1080 --fps 60
           --time 0.5            Segundo del PNG
@@ -41,6 +42,11 @@ enum CLI {
             switch key {
             case "--audio": audio = URL(fileURLWithPath: value)
             case "--logo": logo = URL(fileURLWithPath: value)
+            case "--finish":
+                guard let finish = Finish.allCases.first(where: {
+                    $0.rawValue.caseInsensitiveCompare(value) == .orderedSame
+                }) else { throw invalid }
+                settings.finish = finish
             case "--size":
                 guard let n = Int(value) else { throw invalid }
                 size = n

@@ -25,7 +25,13 @@ enum Palette: String, CaseIterable {
     }
 }
 
+enum Finish: String, CaseIterable {
+    case glass = "Vidrio"
+    case prism = "Prisma"
+}
+
 struct Settings: Equatable {
+    var finish = Finish.glass
     var palette = Palette.cobalt
     var customLight: SIMD4<Float>?
     var lightName: String { customLight == nil ? palette.rawValue : "Personalizado" }
@@ -43,13 +49,15 @@ struct Settings: Equatable {
 final class Renderer {
     let device: MTLDevice
     private let queue: MTLCommandQueue
-    private let liquid, illuminate: MTLComputePipelineState
+    private let liquid, illuminate, prism: MTLComputePipelineState
     private let field: MTLTexture
+    private let sound: Sound
     private let samples: MTLBuffer
     private var height: MTLTexture?
     private var cache: CVMetalTextureCache?
 
     init(sound: Sound, emblem: EmblemField) throws {
+        self.sound = sound
         guard let gpu = MTLCreateSystemDefaultDevice(), let queue = gpu.makeCommandQueue() else {
             throw CargoError.message("Cargo necesita una GPU compatible con Metal.")
         }
@@ -58,12 +66,14 @@ final class Renderer {
         let source = try String(contentsOf: resource("Surface", "metal"), encoding: .utf8)
         let library = try gpu.makeLibrary(source: source, options: nil)
         guard let compute = library.makeFunction(name: "liquid"),
-            let shade = library.makeFunction(name: "illuminate")
+            let shade = library.makeFunction(name: "illuminate"),
+            let lens = library.makeFunction(name: "prism")
         else {
             throw CargoError.message("No se encontraron los programas de Metal.")
         }
         liquid = try gpu.makeComputePipelineState(function: compute)
         illuminate = try gpu.makeComputePipelineState(function: shade)
+        prism = try gpu.makeComputePipelineState(function: lens)
         let n = EmblemField.size
         let desc = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .r32Float, width: n, height: n, mipmapped: false)
@@ -81,23 +91,24 @@ final class Renderer {
 
     func render(_ frame: MTLTexture, at time: Double, _ settings: Settings, drawable: MTLDrawable? = nil) throws {
         let n = frame.width
-        if height?.width != n {
-            let desc = MTLTextureDescriptor.texture2DDescriptor(
-                pixelFormat: .rgba32Float, width: n, height: n, mipmapped: false)
-            desc.usage = [.shaderRead, .shaderWrite]
-            desc.storageMode = .private
-            height = device.makeTexture(descriptor: desc)
+        let passes: [(MTLComputePipelineState, MTLTexture, MTLTexture)]
+        if settings.finish == .prism {
+            passes = [(prism, field, frame)]
+        } else {
+            let height = try heightMap(size: n)
+            passes = [(liquid, field, height), (illuminate, height, frame)]
         }
-        guard let height, let command = queue.makeCommandBuffer() else {
+        guard let command = queue.makeCommandBuffer() else {
             throw CargoError.message("No se pudo preparar el fotograma.")
         }
         let rate = Float(Sound.ticks)
+        let energy = sound.energy(at: time) * settings.intensity
         let parameters =
             [
                 SIMD4<Float>(Float(time) * rate, Float(samples.length / 16 - 1), rate, settings.intensity),
-                SIMD4<Float>(settings.speed, settings.scale, settings.damping, 0),
+                SIMD4<Float>(settings.speed, settings.scale, settings.damping, energy),
             ] + settings.lights
-        for (pipeline, input, output) in [(liquid, field, height), (illuminate, height, frame)] {
+        for (pipeline, input, output) in passes {
             guard let encoder = command.makeComputeCommandEncoder() else {
                 throw CargoError.message("Falló la codificación en Metal.")
             }
@@ -119,6 +130,19 @@ final class Renderer {
             command.waitUntilCompleted()
             if let error = command.error { throw error }
         }
+    }
+
+    private func heightMap(size n: Int) throws -> MTLTexture {
+        if let height, height.width == n { return height }
+        let desc = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba32Float, width: n, height: n, mipmapped: false)
+        desc.usage = [.shaderRead, .shaderWrite]
+        desc.storageMode = .private
+        guard let texture = device.makeTexture(descriptor: desc) else {
+            throw CargoError.message("No hay memoria suficiente para la superficie.")
+        }
+        height = texture
+        return texture
     }
 
     func render(_ buffer: CVPixelBuffer, at time: Double, _ settings: Settings) throws {

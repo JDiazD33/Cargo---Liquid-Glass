@@ -248,13 +248,17 @@ private struct Inspector: View {
                         )
                         .lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
                     }
-                    HStack(spacing: 10) {
+                    HStack(spacing: 8) {
                         ForEach(Emblem.allCases, id: \.self) { emblem in
                             tile(url: emblem.url, title: emblem.rawValue) { studio.load(image: emblem.url) }
                         }
                         let custom = !Emblem.allCases.contains(where: { $0.url == studio.logo })
                         tile(url: custom ? studio.logo : nil, title: "Abrir logo…") { studio.choose(audio: false) }
                     }
+                    Picker("Acabado", selection: $studio.settings.finish) {
+                        ForEach(Finish.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented).labelsHidden()
                     slider("Tamaño", value: $studio.settings.scale, range: 0.6...1.35, percent: true)
                 }
                 Divider()
@@ -335,12 +339,12 @@ private struct Inspector: View {
                 RoundedRectangle(cornerRadius: 11).fill(selected ? accent.opacity(0.13) : .white.opacity(0.05))
                 if let url, let image = studio.thumbnail(url) {
                     Image(nsImage: image).renderingMode(.template).resizable()
-                        .scaledToFit().frame(width: 42, height: 42)
+                        .scaledToFit().frame(width: 36, height: 36)
                 } else {
                     Image(systemName: "plus").font(.system(size: 17))
                 }
             }
-            .frame(maxWidth: .infinity).frame(height: 54)
+            .frame(maxWidth: .infinity).frame(height: 46)
             .overlay(
                 RoundedRectangle(cornerRadius: 11).stroke(selected ? accent : .white.opacity(0.09), lineWidth: 1.3))
         }.buttonStyle(.plain).help(title).accessibilityLabel(title)
