@@ -18,14 +18,31 @@ struct Sound {
     let duration: Double
     let waves: [SIMD4<Float>]
     private let envelope: [Float]
+    private let levelsByBand: [SIMD4<Float>]
+    private let accumulated: [SIMD4<Float>]
     let peaks: [Float]
 
-    // The size of the flares follows sustained energy, independent of wave phase.
-    func energy(at time: Double) -> Float {
-        let tick = min(max(0, time * Double(Self.ticks)), Double(envelope.count - 1))
+    // Integrate the energy once. A jump in the timeline lands on the same
+    // current or flame as continuous playback, including after a silent gap.
+    func flow(at time: Double, bands: SIMD4<Float>) -> Float {
+        let tick = min(max(0, time * Double(Self.ticks)), Double(accumulated.count - 1))
         let i = Int(tick)
-        let next = envelope[min(i + 1, envelope.count - 1)]
-        return envelope[i] + Float(tick - Double(i)) * (next - envelope[i])
+        let from = accumulated[i]
+        let to = accumulated[min(i + 1, accumulated.count - 1)]
+        return ((from + (to - from) * Float(tick - Double(i))) * bands).sum()
+    }
+
+    // The size of the flares follows sustained energy, independent of wave phase.
+    func energy(at time: Double, bands: SIMD4<Float> = .init(repeating: 1)) -> Float {
+        let tick = min(max(0, time * Double(Self.ticks)), Double(levelsByBand.count - 1))
+        let i = Int(tick)
+        let j = min(i + 1, levelsByBand.count - 1)
+        let fraction = Float(tick - Double(i))
+        let base = envelope[i] + fraction * (envelope[j] - envelope[i])
+        if bands == .init(repeating: 1) { return base }
+        let power = levelsByBand[i] + fraction * (levelsByBand[j] - levelsByBand[i])
+        let weighted = (power * bands * bands).sum()
+        return base * sqrt(max(0, weighted) / max(1e-12, power.sum()))
     }
 
     var posterTime: Double {
@@ -137,13 +154,19 @@ struct Sound {
         self.peaks = stride(from: 0, to: levels.count, by: strideSize).map { start in
             levels[start..<min(start + strideSize, levels.count)].max() ?? 0
         }
-        (waves, envelope) = Self.drive(bands, pitches, levels)
+        (waves, envelope, levelsByBand) = Self.drive(bands, pitches, levels)
+        var integral = SIMD4<Double>.zero
+        accumulated = levelsByBand.map { power in
+            let magnitude = sqrt(max(1e-12, Double(power.sum())))
+            integral += SIMD4<Double>(power) / (magnitude * Double(Self.ticks))
+            return SIMD4<Float>(integral)
+        }
     }
 
     private static func drive(
         _ bands: [SIMD4<Float>], _ pitches: [SIMD4<Float>],
         _ peaks: [Float]
-    ) -> (waves: [SIMD4<Float>], envelope: [Float]) {
+    ) -> (waves: [SIMD4<Float>], envelope: [Float], power: [SIMD4<Float>]) {
         // A common reference preserves the relative dynamics between bands.
         let sorted = bands.map { $0.max() }.sorted()
         let reference = max(0.002, sorted[Int(0.94 * Double(sorted.count))], 0.24 * sorted.last!)
@@ -156,6 +179,8 @@ struct Sound {
         var result = [SIMD4<Float>]()
         var levels = [Float]()
         var level: Float = 0
+        var powerByBand = [SIMD4<Float>]()
+        var smoothedPower = SIMD4<Float>.zero
         var previous = SIMD4<Float>.zero
         var impact: Float = 0
         for i in bands.indices {
@@ -177,12 +202,14 @@ struct Sound {
             }
             impact = min(1, 0.86 * impact + flux)
             // Give the meniscus time to rise even on very short transients.
-            let magnitude = min(1, sqrt((envelope * envelope).sum()))
-            level += 0.19 * (magnitude - level)
+            let power = envelope * envelope
+            level += 0.19 * (min(1, sqrt(power.sum())) - level)
+            smoothedPower += 0.19 * (power - smoothedPower)
+            powerByBand.append(smoothedPower)
             levels.append(level)
             output.w += 0.75 * impact
             result.append(output)
         }
-        return (result, levels)
+        return (result, levels, powerByBand)
     }
 }

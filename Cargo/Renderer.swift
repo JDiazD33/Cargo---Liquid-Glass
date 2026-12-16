@@ -12,6 +12,18 @@ enum Palette: String, CaseIterable {
     case iris = "Iris"
     case jade = "Jade"
     case silver = "Plata"
+    case ice = "Glaciar"
+    case lagoon = "Laguna"
+    case lime = "Lima"
+    case honey = "Miel"
+    case coral = "Coral"
+    case rose = "Rosa"
+    case aurora = "Boreal"
+    case dusk = "Atardecer"
+    case ultraviolet = "Ultravioleta"
+    case copper = "Cobre"
+    case orchid = "Orquídea"
+    case oil = "Petróleo"
 
     var colors: [SIMD4<Float>] {
         switch self {
@@ -21,13 +33,77 @@ enum Palette: String, CaseIterable {
         case .iris: return [[0.17, 0.023, 0.42, 1], [0.43, 0.046, 1, 1], [1, 0.38, 0.85, 1]]
         case .jade: return [[0.008, 0.35, 0.26, 1], [0.011, 0.91, 0.57, 1], [0.49, 1, 0.73, 1]]
         case .silver: return [[0.23, 0.27, 0.34, 1], [0.52, 0.61, 0.75, 1], [0.84, 0.92, 1, 1]]
+        case .ice: return [[0.034, 0.19, 0.55, 1], [0.15, 0.74, 1, 1], [0.89, 1, 1, 1]]
+        case .lagoon: return [[0.01, 0.12, 0.25, 1], [0.005, 0.56, 0.63, 1], [0.1, 1, 0.88, 1]]
+        case .lime: return [[0.09, 0.32, 0.03, 1], [0.47, 0.92, 0.02, 1], [0.95, 1, 0.3, 1]]
+        case .honey: return [[0.51, 0.18, 0.03, 1], [1, 0.69, 0.03, 1], [1, 0.96, 0.58, 1]]
+        case .coral: return [[0.53, 0.014, 0.1, 1], [1, 0.16, 0.08, 1], [1, 0.62, 0.39, 1]]
+        case .rose: return [[0.37, 0.02, 0.19, 1], [1, 0.21, 0.54, 1], [1, 0.82, 0.87, 1]]
+        case .aurora: return [[0.08, 0.01, 0.34, 1], [0.05, 0.98, 0.69, 1], [0.61, 0.19, 1, 1]]
+        case .dusk: return [[0.32, 0.02, 0.43, 1], [1, 0.051, 0.32, 1], [1, 0.64, 0.04, 1]]
+        case .ultraviolet: return [[0.12, 0.01, 0.34, 1], [0.22, 0.035, 1, 1], [0.1, 0.85, 1, 1]]
+        case .copper: return [[0.3, 0.032, 0.01, 1], [0.73, 0.2, 0.05, 1], [1, 0.69, 0.45, 1]]
+        case .orchid: return [[0.25, 0.01, 0.21, 1], [0.94, 0.012, 0.89, 1], [0.39, 0.13, 1, 1]]
+        case .oil: return [[0.005, 0.035, 0.16, 1], [0.013, 0.17, 0.33, 1], [0.06, 0.96, 0.68, 1]]
         }
     }
 }
 
 enum Finish: String, CaseIterable {
     case glass = "Vidrio"
+    case frost = "Escarcha"
+    case chrome = "Cromo"
+    case neon = "Neón"
     case prism = "Prisma"
+    case orbit = "Órbita"
+    case facets = "Facetas"
+    case aurora = "Aurora"
+    case reef = "Arrecife"
+    case abyss = "Abismo"
+    case bubbles = "Burbujas"
+    case vortex = "Remolino"
+    case corona = "Corona"
+    case flames = "Llamas"
+    case magma = "Magma"
+    case flare = "Estallido"
+
+    enum Family: String, CaseIterable {
+        case glass = "Vidrio"
+        case prism = "Prisma"
+        case water = "Agua"
+        case sun = "Sol"
+
+        var variants: [Finish] { Finish.allCases.filter { $0.family == self } }
+    }
+
+    var family: Family {
+        switch self {
+        case .glass, .frost, .chrome, .neon: return .glass
+        case .prism, .orbit, .facets, .aurora: return .prism
+        case .reef, .abyss, .bubbles, .vortex: return .water
+        case .corona, .flames, .magma, .flare: return .sun
+        }
+    }
+    var variant: Float {
+        switch self {
+        case .glass, .prism, .reef, .corona: return 0
+        case .frost, .orbit, .abyss, .flames: return 1
+        case .chrome, .facets, .bubbles, .magma: return 2
+        case .neon, .aurora, .vortex, .flare: return 3
+        }
+    }
+}
+
+enum WavePattern: String, CaseIterable {
+    case original = "Natural"
+    case rings = "Anillos"
+    case spiral = "Espiral"
+    case tide = "Marea"
+    case cross = "Cruce"
+    case petal = "Pétalos"
+    case pulse = "Pulso"
+
+    var code: Float { Float(Self.allCases.firstIndex(of: self)!) }
 }
 
 struct Settings: Equatable {
@@ -43,6 +119,30 @@ struct Settings: Equatable {
     var speed: Float = 1.32
     var scale: Float = 1
     var damping: Float = 1.7
+    var pattern = WavePattern.original
+    var density: Float = 1
+    var bands = SIMD4<Float>(repeating: 1)
+    var brightness: Float = 1
+    var dispersion: Float = 1
+    var rotation: Float = 0
+
+    mutating func selectFamily(_ family: Finish.Family) {
+        guard family != finish.family, let first = family.variants.first else { return }
+        finish = first
+        guard customLight == nil else { return }
+        if family == .water { palette = .lagoon }
+        if family == .sun { palette = .amber }
+    }
+
+    mutating func resetWaves() {
+        let defaults = Settings()
+        intensity = defaults.intensity
+        speed = defaults.speed
+        damping = defaults.damping
+        pattern = defaults.pattern
+        density = defaults.density
+        bands = defaults.bands
+    }
 }
 
 /// One renderer per job. Preview, PNG and movies share exactly the same passes.
@@ -50,6 +150,7 @@ final class Renderer {
     let device: MTLDevice
     private let queue: MTLCommandQueue
     private let liquid, illuminate, prism: MTLComputePipelineState
+    private let water, solar: MTLComputePipelineState
     private let field: MTLTexture
     private let sound: Sound
     private let samples: MTLBuffer
@@ -67,13 +168,17 @@ final class Renderer {
         let library = try gpu.makeLibrary(source: source, options: nil)
         guard let compute = library.makeFunction(name: "liquid"),
             let shade = library.makeFunction(name: "illuminate"),
-            let lens = library.makeFunction(name: "prism")
+            let lens = library.makeFunction(name: "prism"),
+            let ocean = library.makeFunction(name: "water"),
+            let sun = library.makeFunction(name: "solar")
         else {
             throw CargoError.message("No se encontraron los programas de Metal.")
         }
         liquid = try gpu.makeComputePipelineState(function: compute)
         illuminate = try gpu.makeComputePipelineState(function: shade)
         prism = try gpu.makeComputePipelineState(function: lens)
+        water = try gpu.makeComputePipelineState(function: ocean)
+        solar = try gpu.makeComputePipelineState(function: sun)
         let n = EmblemField.size
         let desc = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .r32Float, width: n, height: n, mipmapped: false)
@@ -83,30 +188,42 @@ final class Renderer {
                 bytes: sound.waves, length: sound.waves.count * 16, options: .storageModeShared)
         else { throw CargoError.message("Memoria insuficiente para la escena.") }
         texture.replace(
-            region: MTLRegionMake2D(0, 0, n, n), mipmapLevel: 0, withBytes: emblem.distances, bytesPerRow: n * 4)
+            region: MTLRegionMake2D(0, 0, n, n), mipmapLevel: 0, withBytes: emblem.distances,
+            bytesPerRow: n * 4)
         field = texture
         samples = audio
         CVMetalTextureCacheCreate(nil, nil, gpu, nil, &cache)
     }
 
-    func render(_ frame: MTLTexture, at time: Double, _ settings: Settings, drawable: MTLDrawable? = nil) throws {
+    func render(_ frame: MTLTexture, at time: Double, _ settings: Settings, drawable: MTLDrawable? = nil)
+        throws
+    {
         let n = frame.width
         let passes: [(MTLComputePipelineState, MTLTexture, MTLTexture)]
-        if settings.finish == .prism {
-            passes = [(prism, field, frame)]
-        } else {
+        switch settings.finish.family {
+        case .glass:
             let height = try heightMap(size: n)
             passes = [(liquid, field, height), (illuminate, height, frame)]
+        case .prism: passes = [(prism, field, frame)]
+        case .water: passes = [(water, field, frame)]
+        case .sun: passes = [(solar, field, frame)]
         }
         guard let command = queue.makeCommandBuffer() else {
             throw CargoError.message("No se pudo preparar el fotograma.")
         }
         let rate = Float(Sound.ticks)
-        let energy = sound.energy(at: time) * settings.intensity
+        let energy = sound.energy(at: time, bands: settings.bands) * settings.intensity
+        let flow = sound.flow(at: time, bands: settings.bands) * settings.intensity * settings.speed
+        let variant = settings.finish.variant
+        let angle = settings.rotation * .pi / 180
         let parameters =
             [
                 SIMD4<Float>(Float(time) * rate, Float(samples.length / 16 - 1), rate, settings.intensity),
                 SIMD4<Float>(settings.speed, settings.scale, settings.damping, energy),
+                SIMD4<Float>(
+                    variant, settings.pattern.code, settings.density, settings.brightness),
+                SIMD4<Float>(cos(angle), sin(angle), settings.dispersion, flow),
+                settings.bands,
             ] + settings.lights
         for (pipeline, input, output) in passes {
             guard let encoder = command.makeComputeCommandEncoder() else {
@@ -187,7 +304,8 @@ final class Renderer {
     func png(to url: URL, at time: Double, size: Int, settings: Settings) throws {
         let image = try snapshot(at: time, size: size, settings: settings)
         let data = NSMutableData()
-        guard let dest = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else {
+        guard let dest = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)
+        else {
             throw CargoError.message("No se pudo iniciar el PNG.")
         }
         CGImageDestinationAddImage(dest, image, nil)

@@ -140,6 +140,34 @@ final class CargoTests: XCTestCase {
         XCTAssertThrowsError(try score.makeTrack())
     }
 
+    func testClipAndLoop() async throws {
+        let original = try Composition(seconds: 1.5, bpm: 100, seed: 32).makeTrack()
+        let short = try original.segment(start: 0.5, seconds: 0.4)
+        let loop = try original.segment(start: 0.5, seconds: 2.25)
+        XCTAssertEqual(short.sound.duration, 0.4, accuracy: 0.0001)
+        XCTAssertEqual(loop.sound.duration, 2.25, accuracy: 0.0001)
+        XCTAssertEqual(original.sound.duration, 1.5)
+        XCTAssertThrowsError(try original.segment(start: 1.5, seconds: 0.3))
+        XCTAssertThrowsError(try original.segment(start: 0, seconds: -1))
+        let wav = output("wav")
+        try loop.saveWAV(to: wav)
+        let saved = try Sound(url: wav)
+        XCTAssertEqual(saved.peaks, loop.sound.peaks)
+        // Each repetition starts at the chosen offset, not the beginning of the file.
+        XCTAssertEqual(Array(saved.peaks[3..<116]), Array(saved.peaks[123..<236]))
+        let movie = output("mp4")
+        let logo = try LogoDesign(mode: .shape).makeLogo()
+        let job = Export(
+            sound: saved, emblem: try EmblemField(url: logo.url),
+            settings: Settings(finish: .aurora, pattern: .spiral), size: 128, fps: 24)
+        try job.save(to: movie, at: 0.2)
+        let asset = AVURLAsset(url: movie)
+        let duration = try await asset.load(.duration)
+        let tracks = try await asset.loadTracks(withMediaType: .audio)
+        XCTAssertEqual(duration.seconds, 2.25, accuracy: 0.001)
+        XCTAssertEqual(tracks.count, 1)
+    }
+
     @MainActor func testLogoCreator() throws {
         var designs = Mark.allCases.map { LogoDesign(mark: $0) }
         designs.append(LogoDesign(mode: .shape))
@@ -160,5 +188,25 @@ final class CargoTests: XCTestCase {
         }
         XCTAssertEqual(masks.count, designs.count)
         XCTAssertFalse(LogoDesign(mode: .text, text: "   ").valid)
+    }
+
+    func testMaterialsAndWavePatterns() throws {
+        let sound = try Sound(url: resource("Resonancia", "wav"))
+        let gpu = try Renderer(sound: sound, emblem: EmblemField(url: Emblem.note.url))
+        func pixels(_ settings: Settings) throws -> Data {
+            let image = try gpu.snapshot(at: 0.61, size: 144, settings: settings)
+            return try XCTUnwrap(image.dataProvider?.data) as Data
+        }
+        let materials = try Finish.allCases.map { try pixels(Settings(finish: $0)) }
+        XCTAssertEqual(Set(materials).count, Finish.allCases.count)
+        for family in Finish.Family.allCases {
+            XCTAssertEqual(family.variants.map(\.variant), [0, 1, 2, 3])
+            let finish = try XCTUnwrap(family.variants.first)
+            let patterns = try WavePattern.allCases.map { try pixels(Settings(finish: finish, pattern: $0)) }
+            XCTAssertEqual(Set(patterns).count, WavePattern.allCases.count)
+            let mute = Settings(finish: finish, bands: .zero)
+            XCTAssertEqual(try pixels(mute), try pixels(Settings(finish: finish, intensity: 0)))
+            XCTAssertNotEqual(try pixels(Settings(finish: finish, rotation: 45)), patterns.first)
+        }
     }
 }
