@@ -12,7 +12,7 @@ struct CargoApp: App {
             Editor()
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1024, height: 740)
+        .defaultSize(width: 1110, height: 780)
         .windowResizability(.contentMinSize)
     }
 }

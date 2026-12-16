@@ -264,4 +264,60 @@ final class CargoTests: XCTestCase {
         XCTAssertEqual(tracks.count, Profile.allCases.count)
         XCTAssertEqual(families, Set(Finish.Family.allCases))
     }
+
+    @MainActor func testRestoreEditAfterProfiles() async throws {
+        let studio = Studio()
+        func prepared() async throws {
+            for _ in 0..<500 where studio.loading { try await Task.sleep(for: .milliseconds(20)) }
+            XCTAssertFalse(studio.loading)
+            XCTAssertNil(studio.error)
+        }
+        studio.apply(.dive)
+        try await prepared()
+        studio.settings.rotation = 24
+        studio.start = 1
+        studio.seconds = 3
+        studio.trim()
+        try await prepared()
+        studio.seek(1.7)
+        let logo = studio.logo
+        let audio = studio.track?.sound.url
+        let source = studio.original?.sound.url
+        let settings = studio.settings
+        studio.apply(.youtube)
+        try await prepared()
+        XCTAssertTrue(studio.canRestoreEdit)
+        studio.apply(.apple)
+        try await prepared()
+        XCTAssertEqual(studio.renderSettings.reference?.profile, Profile.apple.video == nil ? nil : .apple)
+        studio.useOriginal = false
+        XCTAssertNil(studio.renderSettings.reference)
+        studio.restore()
+        XCTAssertFalse(studio.canRestoreEdit)
+        XCTAssertEqual(studio.settings, settings)
+        XCTAssertEqual(studio.logo, logo)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: logo.path))
+        XCTAssertEqual(studio.sound?.url, audio)
+        XCTAssertEqual(studio.original?.sound.url, source)
+        XCTAssertEqual(studio.time, 1.7)
+        XCTAssertEqual(studio.duration, 3)
+        studio.apply(.apple)
+        try await prepared()
+        studio.start = 0.4
+        studio.seconds = 6
+        studio.trim()
+        try await prepared()
+        XCTAssertEqual(studio.duration, 6)
+        XCTAssertEqual(studio.profile, .apple)
+        if Profile.apple.video != nil {
+            XCTAssertEqual(studio.renderSettings.reference?.profile, .apple)
+            XCTAssertEqual(studio.renderSettings.referenceStart, 0.4)
+        }
+        studio.settings.selectFamily(.sun)
+        XCTAssertNil(studio.renderSettings.reference)
+        XCTAssertEqual(studio.settings.finish, .corona)
+        XCTAssertEqual(studio.settings.palette, .amber)
+        XCTAssertEqual(
+            studio.audioName, Profile.apple.video == nil ? "Cristal · 374" : Profile.apple.subtitle)
+    }
 }
