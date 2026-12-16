@@ -117,4 +117,26 @@ final class CargoTests: XCTestCase {
             XCTAssertEqual(size, CGSize(width: 256, height: 256))
         }
     }
+
+    func testMusicVariations() throws {
+        var score = Composition(seconds: 2.25, bpm: 120, seed: 72)
+        let first = try score.makeTrack()
+        XCTAssertEqual(first.sound.duration, 2.25, accuracy: 0.0001)
+        XCTAssertEqual(first.sound.peaks, try score.makeTrack().sound.peaks)
+        score.shuffle()
+        XCTAssertNotEqual(score.seed, 72)
+        score.seed = 84
+        XCTAssertNotEqual(first.sound.peaks, try score.makeTrack().sound.peaks)
+        var styles = Set<[Float]>()
+        for style in MusicStyle.allCases {
+            score.style = style
+            let sound = try score.makeTrack().sound
+            XCTAssertGreaterThan(sound.peaks.max() ?? 0, 0.06)
+            XCTAssertTrue(sound.peaks.allSatisfy { $0.isFinite && $0 <= 1 })
+            styles.insert(sound.peaks)
+        }
+        XCTAssertEqual(styles.count, MusicStyle.allCases.count)
+        score.seconds = 0
+        XCTAssertThrowsError(try score.makeTrack())
+    }
 }

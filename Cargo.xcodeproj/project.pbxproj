@@ -25,6 +25,7 @@
 		EB043799B7DA357D2CC3BD20 /* Signal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38880D6A3784511D98A12E6F /* Signal.swift */; };
 		F3D54456DE1900C8C8FF8E5E /* Editor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47FD2E5F21C9E41FA71FE7BF /* Editor.swift */; };
 		F7DE85C7C8278FDA4F3FE2EA /* Studio.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0B56D5A371A8104F912609 /* Studio.swift */; };
+		1B55B538D7CF4A8BB99D0EA0 /* Composition.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA6C14C41DAC4715AC72FB4A /* Composition.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -60,6 +61,7 @@
 		D6A0D36ABA1EB54D580D2659 /* Cargo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cargo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		ED8BFFAC5F650D871A7BAB16 /* Cargo.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = Cargo.icns; sourceTree = "<group>"; };
 		FA0B56D5A371A8104F912609 /* Studio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Studio.swift; sourceTree = "<group>"; };
+		EA6C14C41DAC4715AC72FB4A /* Composition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Composition.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -114,6 +116,7 @@
 				8931BC013A7D6C978A517395 /* main.swift */,
 				47FD2E5F21C9E41FA71FE7BF /* Editor.swift */,
 				FA0B56D5A371A8104F912609 /* Studio.swift */,
+				EA6C14C41DAC4715AC72FB4A /* Composition.swift */,
 				AAAABC89789E59F066C00B81 /* Preview.swift */,
 				38880D6A3784511D98A12E6F /* Signal.swift */,
 				52EEF0A20F49DC203E451F14 /* Emblem.swift */,
@@ -240,6 +243,7 @@
 				A239B68D3C5C83BC6B8C0C78 /* main.swift in Sources */,
 				F3D54456DE1900C8C8FF8E5E /* Editor.swift in Sources */,
 				F7DE85C7C8278FDA4F3FE2EA /* Studio.swift in Sources */,
+				1B55B538D7CF4A8BB99D0EA0 /* Composition.swift in Sources */,
 				0B9BF873B81FEA4EDB924372 /* Preview.swift in Sources */,
 				EB043799B7DA357D2CC3BD20 /* Signal.swift in Sources */,
 				38E557061AC0DAAEFF9FAF08 /* Emblem.swift in Sources */,
