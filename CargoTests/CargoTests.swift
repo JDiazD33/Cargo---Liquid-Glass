@@ -139,4 +139,26 @@ final class CargoTests: XCTestCase {
         score.seconds = 0
         XCTAssertThrowsError(try score.makeTrack())
     }
+
+    @MainActor func testLogoCreator() throws {
+        var designs = Mark.allCases.map { LogoDesign(mark: $0) }
+        designs.append(LogoDesign(mode: .shape))
+        for face in LogoDesign.Lettering.allCases {
+            designs.append(LogoDesign(mode: .text, text: "JD", face: face))
+        }
+        var sketch = LogoDesign(mode: .sketch)
+        XCTAssertNil(sketch.mask(size: 128))
+        sketch.strokes = [Stroke(points: [CGPoint(x: 100, y: 200), CGPoint(x: 900, y: 700)], width: 90)]
+        designs.append(sketch)
+        var masks = Set<Data>()
+        for design in designs {
+            let pixels = try XCTUnwrap(design.mask(size: 128)?.dataProvider?.data) as Data
+            let alpha = stride(from: 3, to: pixels.count, by: 4).map { pixels[$0] }
+            XCTAssertTrue(alpha.contains(0), design.title)
+            XCTAssertTrue(alpha.contains(255), design.title)
+            masks.insert(pixels)
+        }
+        XCTAssertEqual(masks.count, designs.count)
+        XCTAssertFalse(LogoDesign(mode: .text, text: "   ").valid)
+    }
 }

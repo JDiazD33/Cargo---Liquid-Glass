@@ -1,7 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-private let accent = Color(red: 0.32, green: 0.65, blue: 1)
+let accent = Color(red: 0.32, green: 0.65, blue: 1)
 private let panel = Color(red: 0.105, green: 0.109, blue: 0.132)
 private let canvas = Color(red: 0.051, green: 0.055, blue: 0.071)
 
