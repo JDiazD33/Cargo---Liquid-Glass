@@ -1,6 +1,6 @@
 # Cargo
 
-Cargo convierte audio en ondas de luz sobre un logo de vidrio. La app para macOS usa SwiftUI, Metal, Accelerate y AVFoundation. La música y las imágenes se procesan en tu Mac.
+Cargo convierte audio en ondas de luz sobre un logo. Puedes iluminarlo como vidrio o prisma, sumergirlo bajo el agua o rodearlo de llamas. La app para macOS usa SwiftUI, Metal, Accelerate y AVFoundation. La música y las imágenes se procesan en tu Mac.
 
 <p align="center">
   <img src="docs/Cargo.png" alt="La C de Cargo en vidrio azul con ondas de luz alrededor del contorno" width="460">
@@ -19,19 +19,45 @@ open Cargo.app
 
 ## Abrir la app
 
-Abre **Cargo.app** con doble clic. La compilación local incluye el icono, los cuatro logos y la pista **Resonancia**. Puedes mover la aplicación a Aplicaciones. Requiere macOS 14 o posterior y una GPU compatible con Metal. La aplicación funciona sin Python, FFmpeg ni Xcode.
+Abre **Cargo.app** con doble clic. Puedes moverla a Aplicaciones. Requiere macOS 14 o posterior y una GPU compatible con Metal. La aplicación funciona sin Python, FFmpeg ni Xcode.
 
-1. Pulsa la barra espaciadora para escuchar la demo. Arrastra el cursor sobre la onda de audio para ver un instante concreto.
-2. Usa **Audio → Cambiar** para abrir tu pista. También puedes arrastrar a la ventana un archivo de audio o una imagen. Prueba WAV, MP3 o M4A sin protección.
-3. En **Logo**, selecciona Cargo, Connection, Mac Device o Nota. El botón **+** abre tu imagen. Un PNG con fondo transparente da la silueta más precisa. En imágenes opacas se estima el fondo a partir de los bordes.
-4. En **Luz**, elige una paleta o usa el selector de color. En **Ondas**, cambia la intensidad, la velocidad de propagación y la amortiguación. Con intensidad cero puedes inspeccionar el vidrio en reposo.
-5. Elige tamaño y fps en la barra superior. **Exportar** guarda la pista completa con el logo en MP4 H.264 o MOV ProRes 422. La opción PNG guarda el instante seleccionado.
+1. En **Perfiles**, elige Apple Music, YouTube, Inmersión, Llamarada o Cargo. Pulsa la barra espaciadora para reproducir la escena. Arrastra el cursor sobre la onda de audio para ver un instante concreto. Si estabas trabajando en un diseño propio, **Volver a mi edición** recupera el último diseño, su audio y la posición de reproducción.
+2. En **Audio → Generar música** elige un estilo, la duración de 1 a 180 segundos, el tempo de 50 a 190 BPM, la cantidad de notas y la percusión. **Generar audio** usa el número de variación que ves. **Otra variación** elige otro número y crea la pista. Repite el número y los ajustes para recuperar una composición. Cargo sintetiza instrumentos y ritmos localmente.
+3. En **Audio → Cambiar** puedes abrir un WAV, MP3 o M4A sin protección, o recuperar la demo **Resonancia**. También puedes arrastrar audio o imágenes a la ventana.
+4. En **Audio → Ajustar duración**, escribe el inicio y la duración en segundos y pulsa **Aplicar duración**. Si el tiempo supera el audio disponible, Cargo repite desde el inicio elegido. Puedes extender una pista hasta 600 segundos o mantener su duración original si es mayor. **Restaurar pista completa** recupera la fuente original. La onda, la reproducción y la exportación usan el mismo fragmento.
+5. En **Diseño**, selecciona Cargo, Connection, Mac Device o Nota. **Crear logo** abre 21 íconos, un generador radial, texto de hasta ocho caracteres y un lienzo para dibujar. Pulsa **Usar logo** para aplicarlo. El botón **+** importa una imagen. Un PNG con fondo transparente da la silueta más precisa.
+6. En **Acabado** elige una familia y una de sus cuatro variantes. Ajusta tamaño, rotación, brillo, dispersión y una de las 18 paletas o un color personalizado. **Combinar** prueba otro acabado, paleta y movimiento. La flecha junto al botón deshace la última combinación.
+7. En **Ondas**, elige Natural, Anillos, Espiral, Marea, Cruce, Pétalos o Pulso. Ajusta intensidad, densidad, velocidad y amortiguación. Los cuatro controles de frecuencia afectan al movimiento y conservan el sonido original. Con intensidad cero puedes inspeccionar el vidrio en reposo.
+8. Elige tamaño y fps en la barra superior. **Exportar** guarda el video en MP4 H.264 o MOV ProRes 422, el fotograma seleccionado en PNG o la pista activa en WAV. También puedes guardar un logo incluido o creado en Cargo como PNG transparente.
 
 Los controles se aplican a toda la pieza. Los ajustes de la sesión se pierden al cerrar la ventana. La salida es cuadrada.
 
+### Perfiles de referencia
+
+**Original** reproduce la grabación con su pista, su animación y su ritmo. Cargo adapta el encuadre al lienzo cuadrado. Centra la nota de Apple Music y mantiene el ancho de la barra de YouTube. Puedes recortar y repetir tanto la imagen como el sonido en **Audio → Ajustar duración**.
+
+**Editable** utiliza esa misma pista para animar el ícono con Metal. Al modificar el logo, el acabado o las ondas se activa esta versión. Vuelve a pulsar la tarjeta para recuperar el perfil inicial.
+
+Los clips y sus miniaturas de referencia se mantienen fuera de Git. Para una compilación con referencias locales, coloca los clips en `Cargo/Galeria/AppleMusic.mp4` y `Cargo/Galeria/YouTube.mp4` antes de compilar. Las miniaturas opcionales usan el mismo nombre con extensión PNG. Las referencias son [Apple Music de Optical Arts](https://opticalarts.studio/work/music) y [Buckle Up de Antfood](https://www.antfood.com/labs/crafting-youtubes-first-sonic-brand). Si falta un clip, su perfil sigue disponible en versión editable con una composición de Cargo. Al abrir la app se selecciona Apple Music si está presente su video y, en caso contrario, Cargo.
+
+### Acabados
+
+| Familia | Variantes |
+| --- | --- |
+| Vidrio | Vidrio, Escarcha, Cromo, Neón |
+| Prisma | Prisma, Órbita, Facetas, Aurora |
+| Agua | Arrecife, Abismo, Burbujas, Remolino |
+| Sol | Corona, Llamas, Magma, Estallido |
+
+| Inmersión · Agua | Llamarada · Sol |
+| :---: | :---: |
+| <img src="Cargo/Galeria/Agua.png" alt="Gota luminosa bajo el agua" width="240"> | <img src="Cargo/Galeria/Sol.png" alt="Sol rodeado de llamas y chispas" width="240"> |
+
+El movimiento de las corrientes y el fuego depende de la energía acumulada de la pista. Puedes saltar a cualquier instante y ver la misma escena en la vista previa y el archivo final.
+
 ### Probar Prisma
 
-En **Logo**, cambia **Vidrio** por **Prisma** y pulsa la barra espaciadora. La luz blanca del logo se estira hacia dos esquinas del cristal y se separa en colores. La energía de las cuatro bandas controla la extensión de los destellos. La paleta modifica los reflejos del borde. Prueba **Cargo** con intensidad del 100 % y **Nota** al 58 %.
+En **Diseño → Acabado**, cambia **Vidrio** por **Prisma** y pulsa la barra espaciadora. La luz blanca del logo se estira hacia dos esquinas del cristal y se separa en colores. La energía de las cuatro bandas controla la extensión de los destellos. La paleta modifica los reflejos del borde. Prueba **Cargo** con intensidad del 100 % y **Nota** al 58 %.
 
 | Cargo · 100 % | Nota · 58 % |
 | :---: | :---: |
@@ -60,6 +86,10 @@ Para reconstruir la copia de la carpeta del proyecto, cierra la app y ejecuta `.
 | Archivo | Responsabilidad |
 | --- | --- |
 | Cargo/Editor.swift y Studio.swift | Interfaz, importación, transporte y exportación |
+| Cargo/Inspector.swift | Controles de diseño, ondas, generación de música y duración |
+| Cargo/Profiles.swift | Perfiles, pistas de referencia y lectura de fotogramas |
+| Cargo/Composition.swift | Síntesis estéreo, variaciones, recortes, repeticiones y WAV |
+| Cargo/LogoDesign.swift y LogoWorkshop.swift | Íconos vectoriales, formas radiales, tipografía y dibujo |
 | Cargo/Signal.swift | Ventanas Hann, FFT, envolventes y ataques a 120 muestras de control por segundo |
 | Cargo/Emblem.swift | Silueta y campo de distancia firmado |
 | Cargo/Surface.metal y Renderer.swift | Ondas, refracción, iluminación y entrega del fotograma |
@@ -74,8 +104,16 @@ El ejecutable incluido en la app también acepta órdenes desde la carpeta del p
 
 ```bash
 ./Cargo.app/Contents/MacOS/Cargo render demo.mp4 --size 1080 --fps 60
+./Cargo.app/Contents/MacOS/Cargo render nota.mp4 --profile "Apple Music"
+./Cargo.app/Contents/MacOS/Cargo render intro.mp4 --profile YouTube --mode editable
+./Cargo.app/Contents/MacOS/Cargo render agua.mp4 --profile Inmersión --finish Remolino
+./Cargo.app/Contents/MacOS/Cargo render sol.mp4 --profile Llamarada --finish Corona
 ./Cargo.app/Contents/MacOS/Cargo render foto.png --time 0.72 --palette Cereza
 ./Cargo.app/Contents/MacOS/Cargo render prueba.mov --audio pista.wav --logo logo.png
+./Cargo.app/Contents/MacOS/Cargo render musica.wav --compose Cristal --seed 374 --duration 8 --bpm 100
+./Cargo.app/Contents/MacOS/Cargo render Aurora.mp4 --audio musica.wav --icon Molinete --palette Boreal --finish Aurora --pattern Espiral
+./Cargo.app/Contents/MacOS/Cargo render Planeta.mp4 --compose Pulso --seed 912 --bpm 114 --duration 6 --icon Planeta --finish Órbita --palette Atardecer --pattern Anillos --intensity 0.64
+./Cargo.app/Contents/MacOS/Cargo render iniciales.mp4 --audio pista.wav --start 2.5 --duration 12 --text JD --finish Facetas
 ./Cargo.app/Contents/MacOS/Cargo --help
 ```
 
