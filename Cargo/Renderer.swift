@@ -125,6 +125,9 @@ struct Settings: Equatable {
     var brightness: Float = 1
     var dispersion: Float = 1
     var rotation: Float = 0
+    // Only set for playback/export of an unedited reference.
+    var reference: ReferenceVideo?
+    var referenceStart = 0.0
 
     mutating func selectFamily(_ family: Finish.Family) {
         guard family != finish.family, let first = family.variants.first else { return }
@@ -150,7 +153,8 @@ final class Renderer {
     let device: MTLDevice
     private let queue: MTLCommandQueue
     private let liquid, illuminate, prism: MTLComputePipelineState
-    private let water, solar: MTLComputePipelineState
+    private let water, solar, footage: MTLComputePipelineState
+    private var clip: ReferenceFrames?
     private let field: MTLTexture
     private let sound: Sound
     private let samples: MTLBuffer
@@ -170,7 +174,8 @@ final class Renderer {
             let shade = library.makeFunction(name: "illuminate"),
             let lens = library.makeFunction(name: "prism"),
             let ocean = library.makeFunction(name: "water"),
-            let sun = library.makeFunction(name: "solar")
+            let sun = library.makeFunction(name: "solar"),
+            let video = library.makeFunction(name: "footage")
         else {
             throw CargoError.message("No se encontraron los programas de Metal.")
         }
@@ -179,6 +184,7 @@ final class Renderer {
         prism = try gpu.makeComputePipelineState(function: lens)
         water = try gpu.makeComputePipelineState(function: ocean)
         solar = try gpu.makeComputePipelineState(function: sun)
+        footage = try gpu.makeComputePipelineState(function: video)
         let n = EmblemField.size
         let desc = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .r32Float, width: n, height: n, mipmapped: false)
@@ -200,13 +206,32 @@ final class Renderer {
     {
         let n = frame.width
         let passes: [(MTLComputePipelineState, MTLTexture, MTLTexture)]
-        switch settings.finish.family {
-        case .glass:
-            let height = try heightMap(size: n)
-            passes = [(liquid, field, height), (illuminate, height, frame)]
-        case .prism: passes = [(prism, field, frame)]
-        case .water: passes = [(water, field, frame)]
-        case .sun: passes = [(solar, field, frame)]
+        var decoded: CVMetalTexture?
+        if let film = settings.reference {
+            if clip?.film !== film { clip = ReferenceFrames(film) }
+            guard let clip, let cache else { throw CargoError.message("No se pudo abrir la referencia.") }
+            // Match Track.segment: loop the remaining source after the in point.
+            let start = settings.referenceStart
+            let relative = min(time, max(0, sound.duration - 1.0 / 48000))
+            let sourceTime = start + relative.truncatingRemainder(dividingBy: film.duration - start)
+            let buffer = try clip.frame(at: sourceTime)
+            guard
+                CVMetalTextureCacheCreateTextureFromImage(
+                    nil, cache, buffer, nil, .bgra8Unorm, CVPixelBufferGetWidth(buffer),
+                    CVPixelBufferGetHeight(buffer), 0, &decoded) == kCVReturnSuccess,
+                let decoded, let texture = CVMetalTextureGetTexture(decoded)
+            else { throw CargoError.message("No se pudo leer la imagen de referencia.") }
+            passes = [(footage, texture, frame)]
+        } else {
+            clip = nil
+            switch settings.finish.family {
+            case .glass:
+                let height = try heightMap(size: n)
+                passes = [(liquid, field, height), (illuminate, height, frame)]
+            case .prism: passes = [(prism, field, frame)]
+            case .water: passes = [(water, field, frame)]
+            case .sun: passes = [(solar, field, frame)]
+            }
         }
         guard let command = queue.makeCommandBuffer() else {
             throw CargoError.message("No se pudo preparar el fotograma.")
@@ -214,7 +239,8 @@ final class Renderer {
         let rate = Float(Sound.ticks)
         let energy = sound.energy(at: time, bands: settings.bands) * settings.intensity
         let flow = sound.flow(at: time, bands: settings.bands) * settings.intensity * settings.speed
-        let variant = settings.finish.variant
+        let variant =
+            settings.reference.map { $0.profile == .youtube ? Float(1) : 0 } ?? settings.finish.variant
         let angle = settings.rotation * .pi / 180
         let parameters =
             [
@@ -241,6 +267,7 @@ final class Renderer {
                     width: width, height: min(8, pipeline.maxTotalThreadsPerThreadgroup / width), depth: 1))
             encoder.endEncoding()
         }
+        if let decoded { command.addCompletedHandler { _ in withExtendedLifetime(decoded) {} } }
         if let drawable { command.present(drawable) }
         command.commit()
         if drawable == nil {

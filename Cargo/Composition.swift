@@ -17,8 +17,10 @@ struct Track {
     let sound: Sound
     let name: String
     let temporary: ScratchFile?
+    let film: ReferenceVideo?
 
-    init(url: URL, name: String? = nil, temporary: ScratchFile? = nil) throws {
+    init(url: URL, name: String? = nil, temporary: ScratchFile? = nil, film: ReferenceVideo? = nil) throws {
+        self.film = film
         self.temporary = temporary
         self.name = name ?? url.deletingPathExtension().lastPathComponent
         sound = try Sound(url: url)

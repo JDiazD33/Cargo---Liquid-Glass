@@ -305,6 +305,19 @@ kernel void prism(texture2d<float,access::sample> field [[texture(0)]],
     frame.write(float4(saturate(color*s.style.w)*(1-smoothstep(1.26f,1.55f,r)),1),pos);
 }
 
+// Keep the entire horizontal timeline for YouTube, extending its flat background.
+// The music ident and its final lettering fit in the central square of the film.
+kernel void footage(texture2d<float,access::sample> video [[texture(0)]],
+                    texture2d<float,access::write> frame [[texture(1)]],
+                    constant Scene &s [[buffer(1)]], uint2 pos [[thread_position_in_grid]]) {
+    constexpr sampler filterVideo(coord::normalized, address::clamp_to_edge, filter::linear);
+    float2 p = (float2(pos)+.5f)/frame.get_width()-.5f;
+    float aspect = float(video.get_width())/video.get_height();
+    if (s.style.x == 1) p.y *= aspect;
+    else p.x /= aspect;
+    frame.write(float4(video.sample(filterVideo,.5f+p).rgb,1),pos);
+}
+
 // Audio-driven flow shared by the ocean and the solar surface.
 inline float hash21(float2 p) {
     float3 q = fract(p.xyx * float3(.1031f,.1030f,.0973f));

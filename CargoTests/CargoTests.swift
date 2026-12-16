@@ -209,4 +209,59 @@ final class CargoTests: XCTestCase {
             XCTAssertNotEqual(try pixels(Settings(finish: finish, rotation: 45)), patterns.first)
         }
     }
+
+    func testProfileAssetsAndTiming() async throws {
+        var tracks = Set<[Float]>()
+        var families = Set<Finish.Family>()
+        for scene in Profile.allCases {
+            let track = try await scene.makeTrack()
+            let sound = track.sound
+            tracks.insert(sound.peaks)
+            families.insert(scene.settings.finish.family)
+            XCTAssertGreaterThan(sound.peaks.max() ?? 0, 0.01)
+            XCTAssertTrue((0..<sound.duration).contains(scene.poster(for: sound)))
+            let file = try scene.design?.makeLogo()
+            let field = try withExtendedLifetime(file) { try EmblemField(url: file?.url ?? scene.emblem.url) }
+            XCTAssertLessThan(field.distances.min()!, 0)
+            guard scene.video != nil else {
+                XCTAssertNil(track.film)
+                continue
+            }
+            let film = try XCTUnwrap(track.film)
+            XCTAssertEqual(film.duration, sound.duration, accuracy: 1 / 48000)
+            var settings = scene.settings
+            let gpu = try Renderer(sound: sound, emblem: field)
+            func pixels(_ time: Double) throws -> Data {
+                let frame = try gpu.snapshot(at: time, size: 144, settings: settings)
+                return try XCTUnwrap(frame.dataProvider?.data) as Data
+            }
+            let poster = scene.poster(for: sound)
+            let editable = try pixels(poster)
+            settings.reference = film
+            let original = try pixels(poster)
+            XCTAssertNotEqual(editable, original)
+            XCTAssertNotEqual(original, try pixels(0.19))
+            _ = try pixels(sound.duration)
+            XCTAssertEqual(original, try pixels(poster))
+            let from = 0.12
+            let cut = try track.segment(start: from, seconds: sound.duration + poster + 0.2)
+            let cutGPU = try Renderer(sound: cut.sound, emblem: field)
+            settings.referenceStart = from
+            for t in [poster - from, poster - from + film.duration - from] {
+                XCTAssertLessThan(t, cut.sound.duration)
+                let image = try cutGPU.snapshot(at: t, size: 144, settings: settings)
+                XCTAssertEqual(try XCTUnwrap(image.dataProvider?.data) as Data, original, "\(scene) at \(t)s")
+            }
+            settings.referenceStart = 0
+            let movie = output("mp4")
+            let job = Export(sound: sound, emblem: field, settings: settings, size: 144, fps: 30)
+            try job.save(to: movie, at: 0)
+            let saved = AVURLAsset(url: movie)
+            let audio = try await saved.loadTracks(withMediaType: .audio)
+            let duration = try await XCTUnwrap(audio.first).load(.timeRange).duration
+            XCTAssertEqual(duration.seconds, sound.duration, accuracy: 0.002)
+        }
+        XCTAssertEqual(tracks.count, Profile.allCases.count)
+        XCTAssertEqual(families, Set(Finish.Family.allCases))
+    }
 }

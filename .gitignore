@@ -14,3 +14,8 @@ Ejemplos/
 /logos-liquid-glass/*.mp4
 /logos-liquid-glass/*.png
 !/logos-liquid-glass/*-mask.png
+
+# Referencias audiovisuales locales de los estudios.
+/Cargo/Galeria/*.mp4
+/Cargo/Galeria/AppleMusic.png
+/Cargo/Galeria/YouTube.png
