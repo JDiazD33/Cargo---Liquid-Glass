@@ -21,7 +21,7 @@ let args = Array(CommandLine.arguments.dropFirst())
 if args.first != "render" && args.first != "--help" {
     CargoApp.main()
 } else {
-    do { try CLI.run(args) } catch {
+    do { try await CLI.run(args) } catch {
         FileHandle.standardError.write(Data(("Cargo · " + error.localizedDescription + "\n").utf8))
         exit(EXIT_FAILURE)
     }
