@@ -5,6 +5,12 @@ enum CLI {
         Cargo render salida.mp4|mov|png|wav [opciones]
           --profile nombre      \(Profile.allCases.map(\.rawValue).joined(separator:", "))
           --mode editable       Usar las ondas de Cargo con la pista del perfil
+          --mode intro          Animar el logo y revelar el ícono con el nombre
+          --name texto          Nombre de cierre de hasta 40 caracteres
+          --end-icon nombre     Mismo logo, Apple, Solo nombre, emblema o ícono
+          --end-logo logo.png   Imagen de cierre en lugar de --end-icon
+          --sequence nombre     Ondas, Barrido o Destello
+          --change 0.5          Inicio de la transición, de 0.25 a 0.75 de la duración
           --audio pista.wav     Por defecto, Resonancia
           --compose estilo      \(MusicStyle.allCases.map(\.rawValue).joined(separator:", "))
           --seed 42 --bpm 104   Variación 1–9999 y tempo 50–190
@@ -56,6 +62,10 @@ enum CLI {
         var artwork: LogoDesign?
         var offset: Double = 0
         var settings = profile?.settings ?? Settings()
+        var intro = (profile ?? .cargo).intro
+        let isIntro = keys.contains { args[$0] == "--mode" && args[$0 + 1] == "intro" }
+        var endImage: URL?
+        var hasIcon = false
         let reference = keys.allSatisfy {
             ["--profile", "--size", "--fps", "--time", "--start", "--duration"].contains(args[$0])
         }
@@ -84,7 +94,38 @@ enum CLI {
             switch key {
             case "--profile": break
             case "--mode":
-                guard profile != nil, value == "editable" else { throw invalid }
+                guard value == "intro" || (!isIntro && profile != nil && value == "editable") else {
+                    throw invalid
+                }
+            case "--name":
+                guard isIntro, value.count <= 40 else { throw invalid }
+                intro.name = value
+            case "--end-logo":
+                guard isIntro, !hasIcon else { throw invalid }
+                hasIcon = true
+                let image = URL(fileURLWithPath: value)
+                endImage = image
+                intro.icon = .image(image)
+            case "--end-icon":
+                guard isIntro, !hasIcon else { throw invalid }
+                hasIcon = true
+                switch value.lowercased() {
+                case "mismo logo": intro.icon = .logo
+                case "apple": intro.icon = .apple
+                case "solo nombre": intro.icon = .none
+                default:
+                    if let emblem = try? option(Emblem.self) {
+                        intro.icon = .emblem(emblem)
+                    } else {
+                        intro.icon = .mark(try option(Mark.self))
+                    }
+                }
+            case "--sequence":
+                guard isIntro else { throw invalid }
+                intro.transition = try option(Intro.Transition.self)
+            case "--change":
+                guard isIntro else { throw invalid }
+                intro.changeAt = Double(try number(0.25...0.75))
             case "--audio": audio = URL(fileURLWithPath: value)
             case "--logo": logo = URL(fileURLWithPath: value)
             case "--compose":
@@ -138,13 +179,19 @@ enum CLI {
             default: throw invalid
             }
         }
+        if isIntro {
+            guard intro.valid else { throw CargoError.message("Añade un nombre o un ícono de cierre.") }
+            settings.intro = intro
+        }
         guard !(compose && (audio != nil || offset != 0)), !(artwork != nil && logo != nil) else {
             throw CargoError.message("Elige un solo origen de audio y un solo logo.")
         }
         let input = audio ?? profile?.audio ?? resource("Resonancia", "wav")
         if logo == nil && artwork == nil { artwork = profile?.design }
         let mask = logo ?? profile?.emblem.url ?? Emblem.cargo.url
-        guard ![input, mask].contains(where: { $0.standardizedFileURL == url.standardizedFileURL }) else {
+        guard
+            ![input, mask, endImage].contains(where: { $0?.standardizedFileURL == url.standardizedFileURL })
+        else {
             throw CargoError.message("El destino coincide con un archivo de entrada.")
         }
         defer { ScratchFile.endSession() }

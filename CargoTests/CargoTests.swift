@@ -265,8 +265,139 @@ final class CargoTests: XCTestCase {
         XCTAssertEqual(families, Set(Finish.Family.allCases))
     }
 
+    func testIntroSequenceAndSeeking() throws {
+        let sound = try Sound(url: resource("Resonancia", "wav"))
+        let gpu = try Renderer(sound: sound, emblem: EmblemField(url: Emblem.note.url))
+        var settings = Profile.apple.settings
+        func pixels(_ time: Double) throws -> Data {
+            let image = try gpu.snapshot(at: time, size: 256, settings: settings)
+            return try XCTUnwrap(image.dataProvider?.data) as Data
+        }
+        let logo = try pixels(1.0)
+        var intro = Intro(name: "Música", icon: .apple)
+        settings.intro = intro
+        XCTAssertEqual(try pixels(1.0), logo)
+        let closing = try pixels(sound.duration)
+        XCTAssertNotEqual(try pixels(0), closing)
+        XCTAssertEqual(try pixels(5.0), closing)
+        let transition = try pixels(3.8)
+        XCTAssertNotEqual(transition, closing)
+        intro.icon = .mark(.wave)
+        settings.intro = intro
+        XCTAssertNotEqual(try pixels(6), closing)
+        intro.icon = .apple
+        intro.name = "Marea"
+        settings.intro = intro
+        XCTAssertNotEqual(try pixels(6), closing)
+        intro.name = "Música"
+        var sequences = Set<Data>()
+        for sequence in Intro.Transition.allCases {
+            intro.transition = sequence
+            settings.intro = intro
+            sequences.insert(try pixels(3.8))
+            XCTAssertEqual(try pixels(6), closing)
+        }
+        XCTAssertEqual(sequences.count, Intro.Transition.allCases.count)
+        intro.transition = .ripple
+        settings.intro = intro
+        XCTAssertEqual(try pixels(3.8), transition)
+        intro.changeAt = 0.75
+        settings.intro = intro
+        XCTAssertNotEqual(try pixels(3.8), transition)
+        XCTAssertEqual(intro.timing(at: 0.1, duration: 0.1).y, 1)
+    }
+
+    @MainActor func testProfileDraftsAndSavedIntro() async throws {
+        let store = ProfileStore(root: output("profiles"))
+        func prepared(_ studio: Studio) async throws {
+            for _ in 0..<1000 where studio.busy { try await Task.sleep(for: .milliseconds(20)) }
+            XCTAssertFalse(studio.busy)
+            XCTAssertNil(studio.error)
+        }
+        let studio = Studio(store: store)
+        studio.apply(.youtube)
+        try await prepared(studio)
+        studio.select(.intro)
+        let logo = output("png")
+        let icon = output("png")
+        let audio = output("wav")
+        let fm = FileManager.default
+        try fm.copyItem(at: Emblem.mac.url, to: logo)
+        try fm.copyItem(at: Emblem.connection.url, to: icon)
+        try fm.copyItem(at: resource("Resonancia", "wav"), to: audio)
+        studio.load(audio: audio, image: logo)
+        try await prepared(studio)
+        studio.intro = Intro(name: "Dos olas", icon: .image(icon), transition: .flare, changeAt: 0.42)
+        studio.settings.selectFamily(.water)
+        studio.settings.rotation = 12
+        studio.settings.customLight = [0.02, 0.4, 0.8, 1]
+        studio.start = 1
+        studio.seconds = 2.5
+        studio.trim()
+        try await prepared(studio)
+        XCTAssertEqual(studio.profile, .youtube)
+        XCTAssertEqual(studio.mode, .intro)
+        XCTAssertNil(studio.renderSettings.reference)
+        XCTAssertEqual(studio.renderSettings.intro, studio.intro)
+        studio.saveProfile()
+        try await prepared(studio)
+        XCTAssertTrue(store.contains(.youtube))
+        XCTAssertFalse(studio.dirty)
+        studio.intro.name = "Dos olas 2"
+        studio.apply(.cargo)
+        try await prepared(studio)
+        studio.select(.intro)
+        studio.intro.name = "Mi Cargo"
+        studio.apply(.youtube)
+        try await prepared(studio)
+        XCTAssertEqual(studio.intro.name, "Dos olas 2")
+        XCTAssertTrue(studio.dirty)
+        studio.saveProfile()
+        try await prepared(studio)
+        for url in [logo, icon, audio] { try fm.removeItem(at: url) }
+
+        let reopened = Studio(store: store)
+        reopened.apply(.youtube)
+        try await prepared(reopened)
+        XCTAssertEqual(reopened.mode, .intro)
+        XCTAssertEqual(reopened.settings, studio.settings)
+        XCTAssertEqual(reopened.intro.name, studio.intro.name)
+        XCTAssertEqual(reopened.intro.transition, .flare)
+        XCTAssertEqual(reopened.intro.changeAt, 0.42)
+        XCTAssertEqual(reopened.start, 1)
+        XCTAssertEqual(reopened.duration, 2.5)
+        XCTAssertEqual(reopened.sound?.peaks, studio.sound?.peaks)
+        XCTAssertEqual(reopened.sourceDuration, 6)
+        XCTAssertTrue(fm.isReadableFile(atPath: reopened.logo.path))
+        guard case .image(let url) = reopened.intro.icon else { return XCTFail("Falta el ícono") }
+        XCTAssertTrue(fm.isReadableFile(atPath: url.path))
+        studio.apply(.cargo)
+        try await prepared(studio)
+        XCTAssertEqual(studio.intro.name, "Mi Cargo")
+        XCTAssertFalse(store.contains(.cargo))
+    }
+
+    func testIntroMoviesWithSound() async throws {
+        let track = try Composition(seconds: 1, seed: 28).makeTrack()
+        let field = try EmblemField(url: Emblem.note.url)
+        var settings = Profile.apple.settings
+        settings.intro = Profile.apple.intro
+        let job = Export(sound: track.sound, emblem: field, settings: settings, size: 256, fps: 24)
+        for ext in ["mp4", "mov"] {
+            let url = output(ext)
+            try job.save(to: url, at: 1)
+            let asset = AVURLAsset(url: url)
+            let audio = try await asset.loadTracks(withMediaType: .audio)
+            let video = try await asset.loadTracks(withMediaType: .video)
+            let duration = try await asset.load(.duration)
+            XCTAssertEqual(audio.count, 1)
+            XCTAssertEqual(video.count, 1)
+            XCTAssertEqual(duration.seconds, 1, accuracy: 0.002)
+        }
+    }
+
     @MainActor func testRestoreEditAfterProfiles() async throws {
-        let studio = Studio()
+        let studio = Studio(store: ProfileStore(root: output("profiles")))
         func prepared() async throws {
             for _ in 0..<500 where studio.loading { try await Task.sleep(for: .milliseconds(20)) }
             XCTAssertFalse(studio.loading)
@@ -290,8 +421,9 @@ final class CargoTests: XCTestCase {
         studio.apply(.apple)
         try await prepared()
         XCTAssertEqual(studio.renderSettings.reference?.profile, Profile.apple.video == nil ? nil : .apple)
-        studio.useOriginal = false
+        studio.select(.logo)
         XCTAssertNil(studio.renderSettings.reference)
+        if studio.hasReference { studio.select(.original) }
         studio.restore()
         XCTAssertFalse(studio.canRestoreEdit)
         XCTAssertEqual(studio.settings, settings)

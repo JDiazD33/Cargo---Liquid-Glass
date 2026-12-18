@@ -104,7 +104,7 @@ struct Track {
     }
 }
 
-enum MusicStyle: String, CaseIterable {
+enum MusicStyle: String, CaseIterable, Codable {
     case crystal = "Cristal"
     case pulse = "Pulso"
     case haze = "Bruma"
@@ -152,7 +152,7 @@ enum Voice {
     case bass, bell, pluck, pad, keys, chip, mallet, kick, clap, hat
 }
 
-struct Composition: Equatable {
+struct Composition: Equatable, Codable {
     var style = MusicStyle.crystal
     var seconds: Double = 10
     var bpm = 104

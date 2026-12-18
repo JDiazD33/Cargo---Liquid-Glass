@@ -3,24 +3,67 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 @MainActor final class Studio: ObservableObject {
+    private let store: ProfileStore
+    @Published private(set) var savedProfiles: Set<Profile>
+    @Published private(set) var dirty = false
+    @Published private(set) var mode: SceneMode = .logo
+    @Published var intro = Profile.cargo.intro {
+        didSet { if oldValue != intro { dirty = true } }
+    }
     @Published var settings = Settings() {
         didSet {
-            if oldValue != settings { profile = nil }
+            guard oldValue != settings else { return }
+            if mode == .original { mode = .logo }
+            dirty = true
         }
     }
     @Published private(set) var profile: Profile?
-    @Published var useOriginal = false
     private var appliedStart = 0.0
+    private var profileAudio = true
     var renderSettings: Settings {
         var result = settings
-        if useOriginal, profile != nil {
+        switch mode {
+        case .original:
             result.reference = original?.film
             result.referenceStart = appliedStart
+        case .intro: result.intro = intro
+        case .logo: break
         }
         return result
     }
-    private var restoreEdit: (() -> Void)?
-    var canRestoreEdit: Bool { restoreEdit != nil }
+
+    init(store: ProfileStore = ProfileStore()) {
+        self.store = store
+        savedProfiles = Set(Profile.allCases.filter(store.contains))
+    }
+
+    private var drafts: [Profile: () -> Void] = [:]
+    private var lastEdit: Profile?
+    var canRestoreEdit: Bool { lastEdit != nil && lastEdit != profile }
+    var hasReference: Bool { original?.film != nil }
+    var changeTime: Double { intro.changeAt * duration }
+    var logoTime: Double { min(changeTime * 0.8, max(0.72, sound?.posterTime ?? 0)) }
+    func select(_ mode: SceneMode) {
+        guard !busy, let sound, self.mode != mode, mode != .original || hasReference else { return }
+        self.mode = mode
+        dirty = true
+        if !playing {
+            preview(at: mode == .intro ? duration : profile?.poster(for: sound) ?? 0)
+        }
+    }
+
+    func preview(at position: Double) {
+        pause()
+        seek(position)
+        poster = true
+    }
+
+    func playFromStart() {
+        pause()
+        poster = true
+        toggle()
+    }
+
     @Published private(set) var track: Track?
     private(set) var original: Track?
     var sound: Sound? { track?.sound }
@@ -58,35 +101,99 @@ import UniformTypeIdentifiers
     private var poster = true
     private var timer: Timer?
     private var exportTask: Task<Void, Never>?
-    private var loadTask: Task<(Track, EmblemField, Renderer), Error>?
+    private var loadTask: Task<(Track, Track, EmblemField, Renderer), Error>?
+    private var saveTask: Task<Void, Error>?
+    var saving: Bool { saveTask != nil }
     var busy: Bool { loading || progress != nil }
     var duration: Double { sound?.duration ?? 0 }
     var audioName: String { track?.name ?? "Resonancia" }
     var sourceDuration: Double { original?.sound.duration ?? duration }
 
-    func apply(_ scene: Profile) {
-        guard !busy else { return }
+    func apply(_ scene: Profile, reset: Bool = false) {
+        guard !busy, scene != profile || reset else { return }
+        pause()
+        if !reset, let restore = drafts.removeValue(forKey: scene) {
+            rememberEdit()
+            restore()
+            saved = nil
+            return
+        }
         do {
-            let art = try scene.design.map { ($0, try $0.makeLogo()) }
+            var edit: ProfileEdit?
+            if !reset {
+                do { edit = try store.load(scene) } catch {
+                    self.error = "No se pudo abrir la edición guardada. " + error.localizedDescription
+                }
+            }
+            let asset = edit?.logo ?? scene.design.map(ProfileEdit.Logo.design) ?? .emblem(scene.emblem)
+            let image: URL
+            var art: (LogoDesign, ScratchFile)?
+            switch asset {
+            case .emblem(let emblem): image = emblem.url
+            case .image(let url): image = url
+            case .design(let design):
+                let file = try design.makeLogo()
+                art = (design, file)
+                image = file.url
+            }
+            let audio = edit?.audio
             prepare(
-                audio: { try await scene.makeTrack() }, image: art?.1.url ?? scene.emblem.url,
-                artwork: art, scene: scene)
+                audio: {
+                    if let audio { return try Track(url: audio.url, name: audio.name) }
+                    return try await scene.makeTrack()
+                }, image: image, artwork: art, scene: scene, edit: edit)
         } catch { self.error = error.localizedDescription }
     }
 
-    // Keep one pre-gallery edit alive, including temporary files and the uncut audio.
+    func saveProfile() {
+        guard !busy, let profile, let original, let track else { return }
+        guard intro.valid else {
+            error = "Añade un nombre o un ícono de cierre en Intro."
+            return
+        }
+        let asset: ProfileEdit.Logo
+        if let emblem = Emblem.allCases.first(where: { $0.url == logo }) {
+            asset = .emblem(emblem)
+        } else {
+            asset = isCreatedLogo ? .design(design) : .image(logo)
+        }
+        let edit = ProfileEdit(
+            settings: settings, mode: mode, intro: intro, logo: asset, composition: composition,
+            audio: profileAudio ? nil : .init(url: original.sound.url, name: original.name),
+            start: appliedStart, length: track.sound.url == original.sound.url ? nil : duration)
+        let task = Task.detached(priority: .userInitiated) { [store] in try store.save(edit, for: profile) }
+        saveTask = task
+        loading = true
+        Task {
+            defer {
+                loading = false
+                saveTask = nil
+            }
+            do {
+                try await task.value
+                savedProfiles.insert(profile)
+                dirty = false
+            } catch is CancellationError {} catch { self.error = error.localizedDescription }
+        }
+    }
+
+    // A paused session per edited profile keeps generated files alive across switches.
     private func rememberEdit() {
-        guard track != nil, profile == nil || track?.sound.url != original?.sound.url else { return }
-        restoreEdit = {
+        guard let profile, dirty || savedProfiles.contains(profile) else { return }
+        if dirty { lastEdit = profile }
+        renderer?.discardSurfaces()
+        drafts[profile] = {
             [
                 weak self, settings, logo, createdLogo, design, original, track, field,
                 renderer, player, time, poster, start, seconds, composition, profile,
-                useOriginal, appliedStart
+                mode, intro, appliedStart, profileAudio, dirty
             ] in
             guard let self else { return }
             self.settings = settings
             self.profile = profile
-            self.useOriginal = useOriginal
+            self.mode = mode
+            self.intro = intro
+            self.profileAudio = profileAudio
             self.appliedStart = appliedStart
             self.logo = logo
             self.createdLogo = createdLogo
@@ -101,14 +208,19 @@ import UniformTypeIdentifiers
             self.start = start
             self.seconds = seconds
             self.composition = composition
+            self.dirty = dirty
         }
     }
 
     func restore() {
-        guard !busy, let restoreEdit else { return }
-        pause()
-        self.restoreEdit = nil
-        restoreEdit()
+        guard !busy, let lastEdit else { return }
+        apply(lastEdit)
+        self.lastEdit = nil
+    }
+
+    func useProfileAudio() {
+        guard let profile else { return }
+        prepare(audio: { try await profile.makeTrack() }, restoringAudio: true)
     }
 
     func generate(variation: Bool) {
@@ -141,7 +253,8 @@ import UniformTypeIdentifiers
 
     private func prepare(
         audio: (@Sendable () async throws -> Track)? = nil, image: URL? = nil,
-        artwork: (LogoDesign, ScratchFile)? = nil, clipStart: Double? = nil, scene: Profile? = nil
+        artwork: (LogoDesign, ScratchFile)? = nil, clipStart: Double? = nil, scene: Profile? = nil,
+        edit: ProfileEdit? = nil, restoringAudio: Bool = false
     ) {
         guard !busy else { return }
         pause()
@@ -151,11 +264,17 @@ import UniformTypeIdentifiers
         let previousField = field
         let nextLogo = image ?? logo
         let task = Task.detached(priority: .userInitiated) {
-            let next = try await audio?() ?? previous ?? Track(url: resource("Resonancia", "wav"))
+            let source = try await audio?() ?? previous ?? Track(url: resource("Resonancia", "wav"))
+            let next: Track
+            if let edit, let length = edit.length {
+                next = try source.segment(start: edit.start, seconds: length)
+            } else {
+                next = source
+            }
             try Task.checkCancellation()
             let shape = try image.map(EmblemField.init) ?? previousField ?? EmblemField(url: nextLogo)
             try Task.checkCancellation()
-            return (next, shape, try Renderer(sound: next.sound, emblem: shape))
+            return (source, next, shape, try Renderer(sound: next.sound, emblem: shape))
         }
         loadTask = task
         Task {
@@ -164,17 +283,20 @@ import UniformTypeIdentifiers
                 loadTask = nil
             }
             do {
-                let (track, shape, gpu) = try await task.value
+                let (source, track, shape, gpu) = try await task.value
                 guard !task.isCancelled else { return }
                 if audio != nil || previous == nil {
                     let next = try AVAudioPlayer(contentsOf: track.sound.url)
                     next.prepareToPlay()
-                    if scene != nil { rememberEdit() }
+                    if let scene, scene != profile { rememberEdit() }
                     player = next
                     poster = true
                     time = scene?.poster(for: track.sound) ?? track.sound.posterTime
-                    if clipStart == nil { original = track }
-                    start = clipStart ?? 0
+                    if clipStart == nil {
+                        original = source
+                        profileAudio = scene != nil ? edit?.audio == nil : restoringAudio
+                    }
+                    start = edit?.start ?? clipStart ?? 0
                     appliedStart = start
                     seconds = track.sound.duration
                 }
@@ -183,15 +305,21 @@ import UniformTypeIdentifiers
                 if image != nil {
                     thumbnails = thumbnails.filter { item in Emblem.allCases.contains { $0.url == item.key } }
                     createdLogo = artwork?.1
-                    if let artwork { design = artwork.0 }
+                    design = artwork?.0 ?? LogoDesign()
                 }
                 if let scene {
-                    settings = scene.settings
-                    composition = scene.score
-                }
-                if clipStart == nil {
+                    settings = edit?.settings ?? scene.settings
+                    intro = edit?.intro ?? scene.intro
+                    composition = edit?.composition ?? scene.score
                     profile = scene
-                    useOriginal = scene != nil && track.film != nil
+                    mode = edit?.mode ?? (hasReference ? .original : .logo)
+                    if mode == .original && !hasReference { mode = .logo }
+                    dirty = edit == nil && savedProfiles.contains(scene)
+                    if mode == .intro { time = duration }
+                } else {
+                    if clipStart == nil && mode == .original { mode = .logo }
+                    dirty = true
+                    if mode == .intro { preview(at: logoTime) }
                 }
                 logo = nextLogo
                 renderer = gpu
@@ -199,14 +327,24 @@ import UniformTypeIdentifiers
         }
     }
 
-    func choose(audio: Bool) {
+    func choose(audio: Bool, closing: Bool = false) {
         pause()
         let panel = NSOpenPanel()
-        panel.title = audio ? "Abrir audio" : "Abrir logo"
+        panel.title = audio ? "Abrir audio" : (closing ? "Ícono de cierre" : "Abrir logo")
         panel.allowedContentTypes = audio ? [.audio] : [.png, .jpeg, .tiff, .heic]
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK, let url = panel.url {
-            if audio { load(audio: url) } else { load(image: url) }
+            if closing {
+                do {
+                    _ = try LogoMask(url: url)
+                    intro.icon = .image(url)
+                    preview(at: duration)
+                } catch { self.error = error.localizedDescription }
+            } else if audio {
+                load(audio: url)
+            } else {
+                load(image: url)
+            }
         }
     }
 
@@ -263,11 +401,16 @@ import UniformTypeIdentifiers
     func cancel() {
         exportTask?.cancel()
         loadTask?.cancel()
+        saveTask?.cancel()
     }
 
     func export(_ ext: String) {
         guard let track, let field, !busy else { return }
         let sound = track.sound
+        if mode == .intro && !intro.valid && ext != "mask" && ext != "wav" {
+            error = "Añade un nombre o un ícono de cierre en Intro."
+            return
+        }
         pause()
         let panel = NSSavePanel()
         let types: [String: UTType] = [
@@ -279,11 +422,15 @@ import UniformTypeIdentifiers
             switch ext {
             case "mask": "Cargo · Logo.png"
             case "wav": "\(audioName) · Cargo.wav"
+            case _ where mode == .intro:
+                "Intro · \((intro.title.isEmpty ? logoName : intro.title).replacingOccurrences(of: "/", with: "-")).\(ext)"
             default: "Cargo · \(settings.lightName).\(ext)"
             }
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        guard url.standardizedFileURL != logo.standardizedFileURL,
+        let closingURL: URL? = if case .image(let url) = intro.icon { url } else { nil }
+        guard url.standardizedFileURL != closingURL?.standardizedFileURL,
+            url.standardizedFileURL != logo.standardizedFileURL,
             url.standardizedFileURL != original?.sound.url.standardizedFileURL
         else {
             error = "Elige un destino diferente al archivo original."

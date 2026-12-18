@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-enum Emblem: String, CaseIterable {
+enum Emblem: String, CaseIterable, Codable {
     case cargo = "Cargo"
     case connection = "Connection"
     case mac = "Mac Device"
@@ -21,9 +21,11 @@ func resource(_ name: String, _ ext: String) -> URL {
     Bundle.main.resourceURL!.appendingPathComponent(name).appendingPathExtension(ext)
 }
 
-struct EmblemField {
-    static let size = 1024
-    let distances: [Float]
+/// Normalize transparency and opaque backgrounds identically for both ends of an intro.
+struct LogoMask {
+    let coverage: [UInt8]
+    let width: Int
+    let bounds: CGRect
 
     init(url: URL) throws {
         let options: [CFString: Any] = [
@@ -35,6 +37,10 @@ struct EmblemField {
         else {
             throw CargoError.message("No se pudo abrir el logo. Prueba un PNG o JPG.")
         }
+        try self.init(image: image)
+    }
+
+    init(image: CGImage) throws {
         let w = image.width
         let h = image.height
         var rgba = [UInt8](repeating: 0, count: w * h * 4)
@@ -43,7 +49,8 @@ struct EmblemField {
                 let context = CGContext(
                     data: data.baseAddress, width: w, height: h, bitsPerComponent: 8,
                     bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
-                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                        | CGBitmapInfo.byteOrder32Big.rawValue)
             else { throw CargoError.message("No se pudo leer la imagen.") }
             context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
         }
@@ -58,7 +65,10 @@ struct EmblemField {
             let background = border.sorted()[border.count / 2]
             coverage = coverage.map { abs($0 - background) }
         }
-        let threshold = max(1, (coverage.max()! + 1) / 2)
+        guard let peak = coverage.max(), peak > 0 else {
+            throw CargoError.message("El logo necesita una silueta visible.")
+        }
+        let threshold = (peak + 1) / 2
         var x0 = w
         var y0 = h
         var x1 = -1
@@ -69,6 +79,35 @@ struct EmblemField {
             y0 = min(y0, i / w)
             y1 = max(y1, i / w)
         }
+        self.coverage = coverage.map { UInt8(($0 * 255 + peak / 2) / peak) }
+        width = w
+        bounds = CGRect(x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1)
+    }
+
+    func cropped() throws -> CGImage {
+        guard let provider = CGDataProvider(data: Data(coverage) as CFData),
+            let image = CGImage(
+                width: width, height: coverage.count / width, bitsPerComponent: 8, bitsPerPixel: 8,
+                bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: [],
+                provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent
+            )?.cropping(to: bounds)
+        else { throw CargoError.message("No se pudo recortar el ícono.") }
+        return image
+    }
+}
+
+struct EmblemField {
+    static let size = 1024
+    let distances: [Float]
+    let silhouette: CGImage
+
+    init(url: URL) throws {
+        let logo = try LogoMask(url: url)
+        silhouette = try logo.cropped()
+        let x0 = Int(logo.bounds.minX)
+        let x1 = Int(logo.bounds.maxX) - 1
+        let y0 = Int(logo.bounds.minY)
+        let y1 = Int(logo.bounds.maxY) - 1
         let n = Self.size
         let scale = Double(max(x1 - x0 + 1, y1 - y0 + 1)) / (Double(n) * 0.61)
         var mask = [Bool](repeating: false, count: n * n)
@@ -77,7 +116,7 @@ struct EmblemField {
             if j < y0 || j > y1 { continue }
             for x in 0..<n {
                 let i = Int(floor(Double(x - n / 2) * scale + Double(x0 + x1 + 1) * 0.5))
-                if i >= x0 && i <= x1 { mask[y * n + x] = coverage[j * w + i] >= threshold }
+                if i >= x0 && i <= x1 { mask[y * n + x] = logo.coverage[j * logo.width + i] >= 128 }
             }
         }
         guard mask.contains(true) else { throw CargoError.message("El logo necesita una silueta visible.") }

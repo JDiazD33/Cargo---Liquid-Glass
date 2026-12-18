@@ -11,6 +11,7 @@ struct Scene {
     float4 deep;
     float4 tint;
     float4 light;
+    float4 intro;   // entrance, transition progress, sequence, coloured icon boundary
 };
 
 inline float sq(float x) { return x*x; }
@@ -533,4 +534,102 @@ kernel void solar(texture2d<float,access::sample> field [[texture(0)]],
     col *= 1-.94f*smoothstep(.66f,1.32f,r);
     col = 1-exp(-max(col,0.f)*1.36f);
     frame.write(float4(saturate(pow(col,float3(.72f))*s.style.w),1),pos);
+}
+
+// The material is rendered at full resolution before the lens moves. Keep the
+// title in its own coordinate system so it stays sharp when the lens settles.
+inline float3 lettering(texture2d<float, access::sample> card, float2 p, float fringe,
+                        constant Scene &s) {
+    constexpr sampler filter(coord::normalized, address::clamp_to_zero, filter::linear);
+    float2 uv = .5f + p * float2(1, float(card.get_width()) / card.get_height());
+    float2 split = float2(fringe, 0);
+    float3 ink = float3(card.sample(filter, uv - split).r, card.sample(filter, uv).r,
+                        card.sample(filter, uv + split).r);
+    float3 dye = p.x < s.intro.w ? mix(s.tint.rgb, s.light.rgb, .16f) : float3(.975f,.98f,1);
+    return ink * dye;
+}
+
+kernel void presentation(texture2d<float,access::sample> material [[texture(0)]],
+                         texture2d<float,access::write> frame [[texture(1)]],
+                         texture2d<float,access::sample> card [[texture(2)]],
+                         constant Scene &s [[buffer(1)]], uint2 pos [[thread_position_in_grid]]) {
+    constexpr sampler filter(coord::normalized, address::clamp_to_edge, filter::linear);
+    float2 p = (float2(pos)+.5f)/frame.get_width() - .5f;
+    float enter = s.intro.x, t = s.intro.y;
+    if (t >= 1) {
+        frame.write(float4(lettering(card,p,0,s),1),pos);
+        return;
+    }
+    if (enter >= 1 && t <= 0) {
+        frame.write(material.read(pos),pos);
+        return;
+    }
+    float r = length(p);
+    float energy = saturate(s.lens.w);
+    float3 light = mix(s.light.rgb, float3(1), .38f);
+    float3 tint = s.tint.rgb;
+    float opening = 1-pow(1-enter,3.f);
+    float contraction = smoothstep(0.f,.45f,t);
+    float expansion = smoothstep(.28f,1.f,t);
+    float crest = sin(M_PI_F*t);
+    float gain = .66f+.34f*energy;
+    float2 sceneUV = p, textUV = p;
+    float mask = smoothstep(0.f,.26f,enter)*(1-smoothstep(.29f,.45f,t));
+    float reveal = smoothstep(.32f,.56f,t);
+    float fringe = .0022f*sq(crest)*s.optics.z;
+    float3 glow = 0;
+    switch (int(s.intro.z)) {
+        case 1: { // A scanning beam draws the symbol, then opens into the name.
+            float x = p.x+.53f-1.06f*enter;
+            float wipe = .54f*smoothstep(.22f,.95f,t);
+            float scan = abs(p.x)-wipe;
+            float band = gauss(p.y/.16f);
+            sceneUV.y /= max(.04f,1-.96f*contraction);
+            mask *= (1-smoothstep(.0f,.09f,x))*(1-smoothstep(.41f,.52f,abs(sceneUV.y)));
+            textUV.y *= 1+.28f*gauss(scan/.045f)*crest;
+            reveal = (1-smoothstep(-.075f,.015f,scan))*smoothstep(.23f,.42f,t);
+            glow += (tint*.32f*gauss(x/.052f)+light*.7f*gauss(x/.003f))*band*sin(enter*M_PI_F);
+            float bar = (1-smoothstep(.31f,.4f,abs(p.x)))*smoothstep(-.04f,0.f,scan);
+            glow += (light*gauss(p.y/.002f)+tint*.46f*gauss(p.y/.024f))*bar*gauss((t-.38f)/.16f);
+            glow += (light*.86f*gauss(scan/.003f)+tint*.64f*gauss(scan/.044f))*band*sq(crest);
+            break;
+        }
+        case 2: { // The hot edge ignites from the centre and scatters along short rays.
+            float angle = atan2(p.y,p.x);
+            float spoke = pow(.5f+.5f*cos(17*angle+2*sin(9*angle)),8.f);
+            float flash = gauss((t-.37f)/.15f);
+            float reach = .78f*opening;
+            sceneUV /= .69f+.31f*opening+.37f*contraction;
+            mask *= 1-smoothstep(reach-.05f,reach+.07f,r);
+            glow += (tint+.23f*light)*gauss((r-reach)/.05f)*sin(enter*M_PI_F);
+            glow += flash*(light*gauss(r/.12f)+tint*(.72f+.34f*spoke)*gauss(r/.36f));
+            glow += (light*gauss(p.y/.004f)+tint*gauss(p.y/.049f))*flash*gauss(p.x/.32f);
+            textUV /= 1+.37f*sq(1-expansion);
+            reveal *= 1-smoothstep(-.12f,.06f,r-.71f*sqrt(expansion));
+            break;
+        }
+        default: { // An inward ripple focuses the glass. A second wave refracts the title.
+            float focus = .26f+.74f*opening+.052f*sin(M_PI_F*enter);
+            float radius = .5f*(1-contraction);
+            float front = r-.63f*expansion;
+            float pulse = gauss((r-radius)/.07f)*contraction;
+            float wave = gauss(front/.09f)*crest;
+            float lens = focus*(1-.78f*contraction);
+            sceneUV *= (1+.43f*pulse+.24f*(1-opening)*cos(19*r-5*enter))/lens;
+            float aperture = .79f-.42f*smoothstep(0.f,.25f,1-lens);
+            mask *= 1-smoothstep(aperture-.08f,aperture+.08f,length(sceneUV));
+            textUV *= 1-.27f*wave + .17f*sq(1-expansion);
+            reveal *= 1-smoothstep(-.08f,.025f,front);
+            fringe += .004f*wave*s.optics.z;
+            float z = enter < 1 ? r-.61f*opening : r-mix(radius,.63f*expansion,smoothstep(.33f,.44f,t));
+            float power = enter < 1 ? sin(M_PI_F*enter) : sq(crest);
+            float glint = .36f+.64f*sq(cos(atan2(p.y,p.x)*2+.5f));
+            float edge = gauss(z/.0045f)+.38f*gauss((z+.024f)/.0025f);
+            glow += power*glint*(light*.81f*edge+tint*.55f*gauss(z/.054f));
+            glow += light*.53f*gauss(r/.065f)*gauss((t-.37f)/.091f);
+        }
+    }
+    float3 base = material.sample(filter,.5f+sceneUV).rgb * mask;
+    float3 title = lettering(card,textUV,fringe,s) * reveal;
+    frame.write(float4(saturate(base+title+glow*gain),1),pos);
 }

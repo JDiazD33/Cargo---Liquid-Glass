@@ -12,7 +12,8 @@ struct Preview: NSViewRepresentable {
         var settings = Settings()
         var onError: ((String) -> Void)?
         override func draw(_ dirtyRect: NSRect) {
-            guard let gpu, let drawable = currentDrawable, drawable.texture.width == drawable.texture.height else {
+            guard let gpu, let drawable = currentDrawable, drawable.texture.width == drawable.texture.height
+            else {
                 return
             }
             do { try gpu.render(drawable.texture, at: frameTime, settings, drawable: drawable) } catch {
@@ -53,6 +54,7 @@ struct Preview: NSViewRepresentable {
 struct Waveform: View {
     let peaks: [Float]
     let fraction: Double
+    let transition: ClosedRange<Double>?
     let seek: (Double) -> Void
 
     private func resample(_ width: CGFloat) -> [Float] {
@@ -72,6 +74,13 @@ struct Waveform: View {
                 let bars = resample(size.width)
                 let head = size.width * fraction
                 let mid = size.height / 2
+                if let transition {
+                    let x = size.width * transition.lowerBound
+                    let width = size.width * (transition.upperBound - transition.lowerBound)
+                    let region = CGRect(x: x, y: 0, width: max(2, width), height: size.height)
+                    ctx.fill(Path(roundedRect: region, cornerRadius: 4), with: .color(accent.opacity(0.17)))
+                    ctx.fill(Path(CGRect(x: x, y: 0, width: 1.5, height: size.height)), with: .color(accent))
+                }
                 for (i, level) in bars.enumerated() {
                     let x = CGFloat(i) * size.width / CGFloat(bars.count)
                     let half = max(1.5, CGFloat(level) * (mid - 3))

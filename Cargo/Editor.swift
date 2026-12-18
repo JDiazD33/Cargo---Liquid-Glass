@@ -60,8 +60,10 @@ struct Editor: View {
         } isTargeted: {
             dragging = $0
         }
-        .alert("Cargo", isPresented: Binding(get: { studio.error != nil }, set: { if !$0 { studio.error = nil } }))
-        {
+        .alert(
+            "Cargo",
+            isPresented: Binding(get: { studio.error != nil }, set: { if !$0 { studio.error = nil } })
+        ) {
             Button("Aceptar") { studio.error = nil }
         } message: {
             Text(studio.error ?? "")
@@ -84,7 +86,8 @@ struct Editor: View {
             Text("Cargo").font(.system(size: 19, weight: .bold, design: .rounded))
             Button {
                 previousLook = studio.settings
-                studio.settings.finish = Finish.allCases.filter { $0 != studio.settings.finish }.randomElement()!
+                studio.settings.finish = Finish.allCases.filter { $0 != studio.settings.finish }
+                    .randomElement()!
                 studio.settings.palette = Palette.allCases.filter { $0 != studio.settings.palette }
                     .randomElement()!
                 studio.settings.customLight = nil
@@ -121,8 +124,12 @@ struct Editor: View {
             }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
             Menu {
-                Button("Video MP4 con audio") { studio.export("mp4") }.keyboardShortcut("e")
-                Button("Video ProRes 422 con audio") { studio.export("mov") }
+                Button(studio.mode == .intro ? "Intro MP4 con audio" : "Video MP4 con audio") {
+                    studio.export("mp4")
+                }.keyboardShortcut("e")
+                Button(studio.mode == .intro ? "Intro ProRes 422 con audio" : "Video ProRes 422 con audio") {
+                    studio.export("mov")
+                }
                 Button("Fotograma PNG") { studio.export("png") }.keyboardShortcut("s")
                 Divider()
                 Button("Audio WAV") { studio.export("wav") }
@@ -169,7 +176,12 @@ struct Editor: View {
                 .help(studio.playing ? "Pausar (barra espaciadora)" : "Reproducir (barra espaciadora)")
             Text(stamp(studio.time)).monospacedDigit().font(.system(size: 12))
             if let sound = studio.sound {
-                Waveform(peaks: sound.peaks, fraction: studio.time / sound.duration) {
+                let range = studio.intro.transitionRange(duration: sound.duration)
+                let normalized = (range.lowerBound / sound.duration)...(range.upperBound / sound.duration)
+                Waveform(
+                    peaks: sound.peaks, fraction: studio.time / sound.duration,
+                    transition: studio.mode == .intro ? normalized : nil
+                ) {
                     studio.seek($0 * sound.duration)
                 }.frame(height: 42)
             }
@@ -195,7 +207,7 @@ struct Editor: View {
                         ProgressView(value: value).frame(width: 210)
                     } else {
                         ProgressView().controlSize(.small)
-                        Text("Preparando la escena…")
+                        Text(studio.saving ? "Guardando el perfil…" : "Preparando la escena…")
                     }
                     Button("Cancelar") { studio.cancel() }
                 }.padding(24).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))

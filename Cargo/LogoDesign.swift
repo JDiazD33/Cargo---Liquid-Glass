@@ -3,7 +3,7 @@ import CoreText
 import ImageIO
 import UniformTypeIdentifiers
 
-enum Mark: String, CaseIterable {
+enum Mark: String, CaseIterable, Codable {
     case heart = "Corazón"
     case shine = "Destello"
     case wave = "Señal"
@@ -27,19 +27,19 @@ enum Mark: String, CaseIterable {
     case video = "Video"
 }
 
-struct Stroke {
+struct Stroke: Codable {
     var points: [CGPoint]
     let width: CGFloat
 }
 
-struct LogoDesign {
-    enum Mode: String, CaseIterable {
+struct LogoDesign: Codable {
+    enum Mode: String, CaseIterable, Codable {
         case library = "Íconos"
         case shape = "Generar"
         case text = "Texto"
         case sketch = "Dibujar"
     }
-    enum Lettering: String, CaseIterable {
+    enum Lettering: String, CaseIterable, Codable {
         case round = "Redonda"
         case serif = "Serif"
         case bold = "Gruesa"

@@ -5,7 +5,7 @@ import ImageIO
 import Metal
 import UniformTypeIdentifiers
 
-enum Palette: String, CaseIterable {
+enum Palette: String, CaseIterable, Codable {
     case cobalt = "Cobalto"
     case cherry = "Cereza"
     case amber = "Ámbar"
@@ -49,7 +49,7 @@ enum Palette: String, CaseIterable {
     }
 }
 
-enum Finish: String, CaseIterable {
+enum Finish: String, CaseIterable, Codable {
     case glass = "Vidrio"
     case frost = "Escarcha"
     case chrome = "Cromo"
@@ -67,7 +67,7 @@ enum Finish: String, CaseIterable {
     case magma = "Magma"
     case flare = "Estallido"
 
-    enum Family: String, CaseIterable {
+    enum Family: String, CaseIterable, Codable {
         case glass = "Vidrio"
         case prism = "Prisma"
         case water = "Agua"
@@ -94,7 +94,7 @@ enum Finish: String, CaseIterable {
     }
 }
 
-enum WavePattern: String, CaseIterable {
+enum WavePattern: String, CaseIterable, Codable {
     case original = "Natural"
     case rings = "Anillos"
     case spiral = "Espiral"
@@ -106,7 +106,13 @@ enum WavePattern: String, CaseIterable {
     var code: Float { Float(Self.allCases.firstIndex(of: self)!) }
 }
 
-struct Settings: Equatable {
+struct Settings: Equatable, Codable {
+    // The active mode supplies the clip or intro at render time.
+    enum CodingKeys: CodingKey {
+        case finish, palette, customLight, intensity, speed, scale, damping, pattern, density
+        case bands, brightness, dispersion, rotation
+    }
+    var intro: Intro?
     var finish = Finish.glass
     var palette = Palette.cobalt
     var customLight: SIMD4<Float>?
@@ -153,16 +159,21 @@ final class Renderer {
     let device: MTLDevice
     private let queue: MTLCommandQueue
     private let liquid, illuminate, prism: MTLComputePipelineState
-    private let water, solar, footage: MTLComputePipelineState
+    private let water, solar, footage, presentation: MTLComputePipelineState
     private var clip: ReferenceFrames?
     private let field: MTLTexture
     private let sound: Sound
     private let samples: MTLBuffer
     private var height: MTLTexture?
+    private var surface: MTLTexture?
+    private let silhouette: CGImage
+    private var closingIcon: CGImage?
+    private var titleCard: TitleCard?
     private var cache: CVMetalTextureCache?
 
     init(sound: Sound, emblem: EmblemField) throws {
         self.sound = sound
+        silhouette = emblem.silhouette
         guard let gpu = MTLCreateSystemDefaultDevice(), let queue = gpu.makeCommandQueue() else {
             throw CargoError.message("Cargo necesita una GPU compatible con Metal.")
         }
@@ -175,7 +186,8 @@ final class Renderer {
             let lens = library.makeFunction(name: "prism"),
             let ocean = library.makeFunction(name: "water"),
             let sun = library.makeFunction(name: "solar"),
-            let video = library.makeFunction(name: "footage")
+            let video = library.makeFunction(name: "footage"),
+            let intro = library.makeFunction(name: "presentation")
         else {
             throw CargoError.message("No se encontraron los programas de Metal.")
         }
@@ -185,6 +197,7 @@ final class Renderer {
         water = try gpu.makeComputePipelineState(function: ocean)
         solar = try gpu.makeComputePipelineState(function: sun)
         footage = try gpu.makeComputePipelineState(function: video)
+        presentation = try gpu.makeComputePipelineState(function: intro)
         let n = EmblemField.size
         let desc = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .r32Float, width: n, height: n, mipmapped: false)
@@ -205,7 +218,8 @@ final class Renderer {
         throws
     {
         let n = frame.width
-        let passes: [(MTLComputePipelineState, MTLTexture, MTLTexture)]
+        var passes: [(MTLComputePipelineState, MTLTexture, MTLTexture)]
+        var timing = SIMD4<Float>.zero
         var decoded: CVMetalTexture?
         if let film = settings.reference {
             if clip?.film !== film { clip = ReferenceFrames(film) }
@@ -224,13 +238,34 @@ final class Renderer {
             passes = [(footage, texture, frame)]
         } else {
             clip = nil
+            let target: MTLTexture
+            if let intro = settings.intro {
+                target = try intermediate(surface, size: n, format: .rgba8Unorm)
+                surface = target
+                if titleCard?.title != intro.title || titleCard?.icon != intro.icon {
+                    let icon =
+                        titleCard?.icon == intro.icon ? closingIcon : try intro.icon.image(logo: silhouette)
+                    titleCard = try TitleCard(
+                        device: device, title: intro.title, icon: intro.icon, image: icon)
+                    closingIcon = icon
+                }
+                timing = intro.timing(at: time, duration: sound.duration)
+                timing.w = intro.icon == .mark(.video) ? titleCard?.iconEdge ?? -1 : -1
+            } else {
+                target = frame
+            }
             switch settings.finish.family {
             case .glass:
-                let height = try heightMap(size: n)
-                passes = [(liquid, field, height), (illuminate, height, frame)]
-            case .prism: passes = [(prism, field, frame)]
-            case .water: passes = [(water, field, frame)]
-            case .sun: passes = [(solar, field, frame)]
+                let map = try intermediate(height, size: n, format: .rgba32Float)
+                height = map
+                passes = [(liquid, field, map), (illuminate, map, target)]
+            case .prism: passes = [(prism, field, target)]
+            case .water: passes = [(water, field, target)]
+            case .sun: passes = [(solar, field, target)]
+            }
+            if settings.intro != nil {
+                if timing.y >= 1 { passes.removeAll() }
+                passes.append((presentation, target, frame))
             }
         }
         guard let command = queue.makeCommandBuffer() else {
@@ -250,7 +285,7 @@ final class Renderer {
                     variant, settings.pattern.code, settings.density, settings.brightness),
                 SIMD4<Float>(cos(angle), sin(angle), settings.dispersion, flow),
                 settings.bands,
-            ] + settings.lights
+            ] + settings.lights + [timing]
         for (pipeline, input, output) in passes {
             guard let encoder = command.makeComputeCommandEncoder() else {
                 throw CargoError.message("Falló la codificación en Metal.")
@@ -258,6 +293,7 @@ final class Renderer {
             encoder.setComputePipelineState(pipeline)
             encoder.setTexture(input, index: 0)
             encoder.setTexture(output, index: 1)
+            if pipeline === presentation { encoder.setTexture(titleCard?.texture, index: 2) }
             encoder.setBuffer(samples, offset: 0, index: 0)
             encoder.setBytes(parameters, length: parameters.count * 16, index: 1)
             let width = pipeline.threadExecutionWidth
@@ -276,16 +312,24 @@ final class Renderer {
         }
     }
 
-    private func heightMap(size n: Int) throws -> MTLTexture {
-        if let height, height.width == n { return height }
+    func discardSurfaces() {
+        height = nil
+        surface = nil
+        clip = nil
+        closingIcon = nil
+        titleCard = nil
+    }
+
+    private func intermediate(_ cached: MTLTexture?, size n: Int, format: MTLPixelFormat) throws -> MTLTexture
+    {
+        if let cached, cached.width == n { return cached }
         let desc = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .rgba32Float, width: n, height: n, mipmapped: false)
+            pixelFormat: format, width: n, height: n, mipmapped: false)
         desc.usage = [.shaderRead, .shaderWrite]
         desc.storageMode = .private
         guard let texture = device.makeTexture(descriptor: desc) else {
             throw CargoError.message("No hay memoria suficiente para la superficie.")
         }
-        height = texture
         return texture
     }
 

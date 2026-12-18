@@ -11,6 +11,7 @@ struct Inspector: View {
     @State private var tab = Tab.profiles
     @State private var workshop = false
     @State private var clip = false
+    @State private var confirmReset = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,8 +25,8 @@ struct Inspector: View {
                     if tab != .profiles, studio.renderSettings.reference != nil {
                         Text(
                             tab == .audio
-                                ? "Puedes recortar o repetir el video. Cambiar de pista activa la versión editable."
-                                : "Al hacer ajustes pasarás a la versión editable del perfil."
+                                ? "Puedes recortar o repetir el video. Cambiar de pista activa la versión Logo."
+                                : "Al hacer ajustes pasarás a la versión Logo del perfil."
                         )
                         .font(.callout).foregroundStyle(.secondary).fixedSize(
                             horizontal: false, vertical: true)
@@ -37,7 +38,12 @@ struct Inspector: View {
                     case .audio: audio
                     }
                 }.padding(.horizontal, 20).padding(.vertical, 15)
-            }.id(tab).scrollBounceBehavior(.basedOnSize)
+            }.id(tab).id(studio.profile).scrollBounceBehavior(.basedOnSize)
+                .onChange(of: tab) { _, panel in
+                    if studio.mode == .intro && (panel == .design || panel == .waves) && !studio.playing {
+                        studio.preview(at: studio.logoTime)
+                    }
+                }
             if tab != .audio {
                 Divider()
                 Button {
@@ -50,11 +56,37 @@ struct Inspector: View {
                 }.buttonStyle(.plain).help("Generar música o ajustar la duración")
             }
         }
+        .confirmationDialog("¿Restablecer el perfil?", isPresented: $confirmReset) {
+            Button("Restablecer", role: .destructive) {
+                if let profile = studio.profile { studio.apply(profile, reset: true) }
+            }
+        } message: {
+            Text(
+                "Se perderán los cambios sin guardar. Tu copia guardada se conservará hasta que vuelvas a guardar."
+            )
+        }
         .sheet(isPresented: $workshop) { LogoWorkshop(draft: studio.design) { studio.create($0) } }
     }
 
     private var profiles: some View {
         VStack(alignment: .leading, spacing: 11) {
+            if let profile = studio.profile {
+                profileHeader(profile)
+                switch studio.mode {
+                case .original:
+                    Text(
+                        "Video de referencia con su sonido. Elige Logo para editar las ondas o Intro para animar tu marca."
+                    )
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                case .logo:
+                    Text(
+                        "El logo sigue el ritmo de la pista. Elige Intro para revelar un ícono y un nombre al final."
+                    )
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                case .intro: introEditor
+                }
+                Divider().padding(.vertical, 3)
+            }
             HStack {
                 heading("Perfiles")
                 Spacer()
@@ -83,7 +115,8 @@ struct Inspector: View {
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                         VStack(alignment: .leading, spacing: 5) {
                             Text(scene.rawValue).font(.system(size: 14, weight: .semibold))
-                            Text(scene.subtitle).font(.callout).foregroundStyle(.secondary)
+                            Text(studio.savedProfiles.contains(scene) ? "Edición guardada" : scene.subtitle)
+                                .font(.callout).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)
                         Image(systemName: selected ? "checkmark.circle.fill" : "circle")
@@ -102,22 +135,201 @@ struct Inspector: View {
                 }.buttonStyle(.plain).accessibilityLabel(scene.rawValue)
                     .accessibilityAddTraits(selected ? .isSelected : [])
             }
-            if studio.profile?.video != nil {
-                Picker("Versión", selection: $studio.useOriginal) {
-                    Text("Original").tag(true)
-                    Text("Editable").tag(false)
-                }.pickerStyle(.segmented).labelsHidden().padding(.top, 3)
-                Text(
-                    studio.useOriginal
-                        ? "Video y sonido originales. Elige Editable para usar el ícono y la misma pista con las ondas de Cargo."
-                        : "El logo reacciona a la pista original. Personalízalo en Diseño y Ondas."
-                )
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func profileHeader(_ profile: Profile) -> some View {
+        let saved = studio.savedProfiles.contains(profile) && !studio.dirty
+        return VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                Menu {
+                    ForEach(Profile.allCases, id: \.self) { scene in
+                        Button(scene.rawValue) { studio.apply(scene) }
+                    }
+                } label: {
+                    heading(profile.rawValue)
+                }.menuStyle(.borderlessButton).fixedSize().help("Cambiar perfil")
+                Spacer()
+                Button {
+                    studio.saveProfile()
+                } label: {
+                    Label(
+                        saved ? "Guardado" : "Guardar perfil", systemImage: saved ? "checkmark" : "bookmark")
+                }.buttonStyle(.borderless).foregroundStyle(accent)
+                    .keyboardShortcut("s", modifiers: [.command, .shift])
+                    .disabled(saved).help("Guardar diseño, intro y audio en este Mac")
+                Button {
+                    confirmReset = true
+                } label: {
+                    Image(systemName: "arrow.counterclockwise")
+                }.buttonStyle(.borderless).help("Recuperar el perfil inicial")
+            }
+            Picker("Versión", selection: Binding(get: { studio.mode }, set: studio.select)) {
+                ForEach(SceneMode.allCases, id: \.self) { mode in
+                    if mode != .original || studio.hasReference { Text(mode.rawValue).tag(mode) }
+                }
+            }.pickerStyle(.segmented).labelsHidden()
+        }
+    }
+
+    private var introEditor: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
+                GridRow {
+                    Text("Logo inicial")
+                    Menu {
+                        Button("Crear o editar logo…") {
+                            studio.pause()
+                            workshop = true
+                        }
+                        Button("Abrir imagen…") { studio.choose(audio: false) }
+                        Button("Editar diseño…") { tab = .design }
+                        Divider()
+                        ForEach(Emblem.allCases, id: \.self) { emblem in
+                            Button(emblem.rawValue) { studio.load(image: emblem.url) }
+                        }
+                    } label: {
+                        Text(studio.logoName).lineLimit(1).truncationMode(.middle)
+                    }
+                }
+                GridRow {
+                    Text("Nombre")
+                    TextField(
+                        "Nombre de cierre",
+                        text: Binding(
+                            get: { studio.intro.name },
+                            set: {
+                                let name = String($0.prefix(40))
+                                guard name != studio.intro.name else { return }
+                                studio.intro.name = name
+                                studio.preview(at: studio.duration)
+                            }
+                        )
+                    ).textFieldStyle(.roundedBorder)
+                }
+                GridRow {
+                    Text("Ícono final")
+                    Menu {
+                        iconChoice(.logo)
+                        iconChoice(.apple)
+                        iconChoice(.none)
+                        Divider()
+                        Menu("Íconos") {
+                            ForEach(Mark.allCases, id: \.self) { mark in iconChoice(.mark(mark)) }
+                        }
+                        Menu("Emblemas") {
+                            ForEach(Emblem.allCases, id: \.self) { emblem in iconChoice(.emblem(emblem)) }
+                        }
+                        Button("Abrir imagen…") { studio.choose(audio: false, closing: true) }
+                    } label: {
+                        Text(studio.intro.icon.title).lineLimit(1).truncationMode(.middle)
+                    }
+                }
+                GridRow {
+                    Text("Canción")
+                    Menu {
+                        Button("Abrir audio…") { studio.choose(audio: true) }
+                        Button("Generar música…") {
+                            clip = false
+                            tab = .audio
+                        }
+                        Button("Ajustar duración…") {
+                            clip = true
+                            tab = .audio
+                        }
+                        Divider()
+                        Button("Recuperar pista del perfil") { studio.useProfileAudio() }
+                    } label: {
+                        Text(studio.audioName).lineLimit(1).truncationMode(.middle)
+                    }
+                }
+            }.controlSize(.large)
+            if studio.duration > 15 {
+                Button("Recortar canción · \(stamp(studio.duration))") {
+                    clip = true
+                    tab = .audio
+                }.buttonStyle(.borderless).foregroundStyle(accent)
+            }
+            if !studio.intro.valid {
+                Text("Añade un nombre o elige un ícono.").foregroundStyle(.orange)
+            }
+            Divider()
+            VStack(alignment: .leading, spacing: 9) {
+                heading("Secuencia")
+                Picker(
+                    "Transición",
+                    selection: Binding(
+                        get: { studio.intro.transition },
+                        set: {
+                            studio.intro.transition = $0
+                            previewTransition()
+                        }
+                    )
+                ) {
+                    ForEach(Intro.Transition.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }.pickerStyle(.segmented).labelsHidden()
+                HStack {
+                    Text("Inicio del cierre")
+                    Spacer()
+                    Text(stamp(studio.changeTime)).monospacedDigit().foregroundStyle(.secondary)
+                }
+                Slider(
+                    value: Binding(
+                        get: { studio.intro.changeAt },
+                        set: {
+                            studio.intro.changeAt = $0
+                            previewTransition()
+                        }
+                    ), in: 0.25...0.75
+                ).controlSize(.small).accessibilityLabel("Inicio del cierre")
+                HStack(spacing: 6) {
+                    let closing = studio.intro.timing(at: studio.time, duration: studio.duration).y
+                    choice("Logo", symbol: "circle.dotted", selected: closing == 0) {
+                        studio.preview(at: studio.logoTime)
+                    }
+                    choice("Transición", symbol: "waveform", selected: closing > 0 && closing < 1) {
+                        previewTransition()
+                    }
+                    choice("Cierre", symbol: "textformat", selected: closing == 1) {
+                        studio.preview(at: studio.duration)
+                    }
+                }
+            }
+            HStack(spacing: 8) {
+                Button {
+                    if studio.playing { studio.pause() } else { studio.playFromStart() }
+                } label: {
+                    Label(
+                        studio.playing ? "Pausar" : "Ver intro",
+                        systemImage: studio.playing ? "pause.fill" : "play.fill"
+                    )
+                    .frame(maxWidth: .infinity)
+                }
+                Button {
+                    studio.export("mp4")
+                } label: {
+                    Label("Exportar MP4", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
+                }.buttonStyle(.borderedProminent)
+            }.controlSize(.large).disabled(!studio.intro.valid)
+        }.padding(.vertical, 3)
+    }
+
+    private func iconChoice(_ icon: Intro.Icon) -> some View {
+        Button {
+            studio.intro.icon = icon
+            studio.preview(at: studio.duration)
+        } label: {
+            if studio.intro.icon == icon {
+                Label(icon.title, systemImage: "checkmark")
             } else {
-                Text("Cada perfil combina logo, audio y movimiento. Puedes ajustarlos en las otras pestañas.")
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(icon.title)
             }
         }
+    }
+
+    private func previewTransition() {
+        let range = studio.intro.transitionRange(duration: studio.duration)
+        studio.preview(at: range.lowerBound + 0.61 * (range.upperBound - range.lowerBound))
     }
 
     private var design: some View {
@@ -287,6 +499,7 @@ struct Inspector: View {
                 trackLabel
                 Menu("Cambiar") {
                     Button("Abrir audio…") { studio.choose(audio: true) }.keyboardShortcut("o")
+                    Button("Recuperar pista del perfil") { studio.useProfileAudio() }
                     Button("Resonancia · Demo") { studio.load(audio: resource("Resonancia", "wav")) }
                 }.menuStyle(.borderlessButton).fixedSize()
             }
